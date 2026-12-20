@@ -1,4 +1,5 @@
 use laravel::auth::{Authenticatable, RememberToken};
+use laravel::crypt::Encrypted;
 use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
@@ -14,6 +15,14 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    #[serde(skip)]
+    pub two_factor_secret: Option<Encrypted<String>>,
+    #[serde(skip)]
+    pub two_factor_recovery_codes: Option<Encrypted<Vec<String>>>,
+    #[serde(skip)]
+    pub two_factor_confirmed_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub two_factor_last_step: Option<i64>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

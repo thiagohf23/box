@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     home, other_sessions, passkey_options, passkey_session_options, passkey_sessions, passkeys, passwords, profile,
-    sessions, welcome,
+    sessions, two_factor, two_factor_challenges, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -12,6 +12,8 @@ pub fn routes(route: &mut Router) {
         route.get("/", welcome::show);
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
+        route.get("/login/2fa", two_factor_challenges::create);
+        route.post("/login/2fa", two_factor_challenges::store);
         route
             .post("/login/passkey/opcoes", passkey_session_options::store)
             .middleware(passkey_attempts());
@@ -35,6 +37,15 @@ pub fn routes(route: &mut Router) {
             .middleware(password_guesses());
         route.post("/app/perfil/passkeys", passkeys::store);
         route.delete("/app/perfil/passkeys/{passkey}", passkeys::destroy);
+        route
+            .post("/app/perfil/2fa", two_factor::store)
+            .middleware(password_guesses());
+        route
+            .put("/app/perfil/2fa", two_factor::update)
+            .middleware(code_guesses());
+        route
+            .delete("/app/perfil/2fa", two_factor::destroy)
+            .middleware(password_guesses());
         route.post("/logout", sessions::destroy);
     });
 
@@ -47,4 +58,8 @@ fn password_guesses() -> Throttle {
 
 fn passkey_attempts() -> Throttle {
     Throttle::per_minute(20).bucket("passkey")
+}
+
+fn code_guesses() -> Throttle {
+    Throttle::per_minute(10).bucket("two-factor-setup")
 }
