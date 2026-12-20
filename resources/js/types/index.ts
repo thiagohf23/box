@@ -3,3 +3,10 @@ export interface SharedProps {
     status: string | null;
     [key: string]: unknown;
 }
+
+export interface Ambiente {
+    id: number;
+    nome: string;
+    tipo: string;
+    saldo: number;
+}

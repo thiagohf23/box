@@ -3,8 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    home, other_sessions, passkey_options, passkey_session_options, passkey_sessions, passkeys, passwords, profile,
-    sessions, two_factor, two_factor_challenges, welcome,
+    ambientes, home, other_sessions, passkey_options, passkey_session_options, passkey_sessions, passkeys, passwords,
+    profile, sessions, two_factor, two_factor_challenges, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -24,6 +24,11 @@ pub fn routes(route: &mut Router) {
 
     route.middleware(Authenticate).group(|route| {
         route.get("/app", home::show);
+        route.get("/app/ambientes", ambientes::index);
+        route.post("/app/ambientes", ambientes::store);
+        route.get("/app/ambientes/{ambiente}", ambientes::show);
+        route.put("/app/ambientes/{ambiente}", ambientes::update);
+        route.delete("/app/ambientes/{ambiente}", ambientes::destroy);
         route.get("/app/perfil", profile::show);
         // Both ask for the current password, so a stolen session could guess it...
         route

@@ -14,6 +14,7 @@ interface Props {
 export default function AppLayout({ title, description, children }: Props) {
     const { props, url } = usePage<SharedProps>();
     const { user } = props;
+    const isAmbientes = url.split(/[?#]/)[0].startsWith('/app/ambientes');
     const isProfile = url.split(/[?#]/)[0] === '/app/perfil';
 
     return (
@@ -30,6 +31,11 @@ export default function AppLayout({ title, description, children }: Props) {
                         <span>box</span>
                     </Link>
                     <nav aria-label="Navegação principal" className="flex min-w-0 items-center gap-2">
+                        <Button asChild variant={isAmbientes ? 'secondary' : 'ghost'}>
+                            <Link href="/app/ambientes" aria-current={isAmbientes ? 'page' : undefined}>
+                                Ambientes
+                            </Link>
+                        </Button>
                         <Button asChild variant={isProfile ? 'secondary' : 'ghost'} className="min-w-0">
                             <Link href="/app/perfil" aria-current={isProfile ? 'page' : undefined}>
                                 <span className="max-w-36 truncate sm:max-w-52">{user?.name ?? 'Perfil'}</span>
