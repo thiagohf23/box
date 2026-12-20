@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
-use crate::http::handlers::home;
+use crate::http::handlers::{home, two_factor_challenges};
 use crate::models::User;
 
 #[laravel::input]
@@ -44,8 +44,15 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
         invalid!(email => "E-mail ou senha incorretos.");
     };
 
-    auth.login(&user).remember(login.remember).await?;
     rate_limit::clear(&key).await?;
+
+    if user.two_factor_confirmed_at.is_some() {
+        two_factor_challenges::begin(login.request().session()?, &user, login.remember);
+
+        return Ok(redirect!(two_factor_challenges::create));
+    }
+
+    auth.login(&user).remember(login.remember).await?;
 
     Ok(Redirect::intended(home::show, ()))
 }

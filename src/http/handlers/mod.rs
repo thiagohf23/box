@@ -7,4 +7,6 @@ pub mod passkeys;
 pub mod passwords;
 pub mod profile;
 pub mod sessions;
+pub mod two_factor;
+pub mod two_factor_challenges;
 pub mod welcome;

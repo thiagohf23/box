@@ -2,12 +2,19 @@ import { Form, Head, usePage } from '@inertiajs/react';
 
 import Field from '@/components/field';
 import PasskeySettings, { type Passkey } from '@/components/passkey-settings';
+import TwoFactorSettings, { type TwoFactorState } from '@/components/two-factor-settings';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
 import type { SharedProps } from '@/types';
 
-export default function Profile({ passkeys }: { passkeys: Passkey[] }) {
+interface Props {
+    passkeys: Passkey[];
+    two_factor: TwoFactorState;
+    recovery_codes: string[] | null;
+}
+
+export default function Profile({ passkeys, two_factor, recovery_codes }: Props) {
     const { user, status } = usePage<SharedProps>().props;
 
     return (
@@ -21,6 +28,8 @@ export default function Profile({ passkeys }: { passkeys: Passkey[] }) {
             )}
 
             <PasskeySettings passkeys={passkeys} />
+
+            <TwoFactorSettings twoFactor={two_factor} recoveryCodes={recovery_codes} />
 
             <Card>
                 <CardHeader>
