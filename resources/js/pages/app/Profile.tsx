@@ -1,12 +1,13 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 
 import Field from '@/components/field';
+import PasskeySettings, { type Passkey } from '@/components/passkey-settings';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
 import type { SharedProps } from '@/types';
 
-export default function Profile() {
+export default function Profile({ passkeys }: { passkeys: Passkey[] }) {
     const { user, status } = usePage<SharedProps>().props;
 
     return (
@@ -18,6 +19,8 @@ export default function Profile() {
                     {status}
                 </p>
             )}
+
+            <PasskeySettings passkeys={passkeys} />
 
             <Card>
                 <CardHeader>

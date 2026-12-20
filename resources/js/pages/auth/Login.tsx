@@ -1,6 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
 
 import Field from '@/components/field';
+import PasskeyLogin from '@/components/passkey-login';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -47,6 +48,7 @@ export default function Login() {
                                 </>
                             )}
                         </Form>
+                        <PasskeyLogin />
                     </CardContent>
                 </Card>
             </div>

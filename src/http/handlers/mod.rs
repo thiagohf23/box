@@ -1,5 +1,9 @@
 pub mod home;
 pub mod other_sessions;
+pub mod passkey_options;
+pub mod passkey_session_options;
+pub mod passkey_sessions;
+pub mod passkeys;
 pub mod passwords;
 pub mod profile;
 pub mod sessions;
