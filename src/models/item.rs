@@ -30,6 +30,7 @@ pub struct Item {
     pub usa_bateria: bool,
     pub intervalo_carga_dias: Option<i64>,
     pub ultima_carga_em: Option<Timestamp>,
+    pub ultimo_alerta_em: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
@@ -47,6 +48,19 @@ impl Item {
 
     pub fn carga_vencida(&self) -> bool {
         self.proxima_carga_em().is_some_and(|data| data.is_past())
+    }
+
+    pub fn precisa_de_alerta(&self) -> bool {
+        let Some(vence_em) = self.proxima_carga_em() else {
+            return false;
+        };
+
+        vence_em.is_past() && self.ultimo_alerta_em.is_none_or(|alerta| alerta < vence_em)
+    }
+
+    pub fn dias_de_atraso(&self) -> i64 {
+        self.proxima_carga_em()
+            .map_or(0, |vence_em| vence_em.diff_in_days(&laravel::now().timestamp()).max(0))
     }
 
     pub async fn ambiente(&self) -> laravel::Result<Ambiente> {

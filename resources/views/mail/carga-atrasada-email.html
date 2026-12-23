@@ -1,0 +1,10 @@
+{% extends "laravel::mail.message" %}
+
+{% block content %}
+    <h1>{{ item }} precisa de carga</h1>
+    <p>
+        No Ambiente {{ ambiente }}, a carga de {{ item }} venceu há {{ dias_de_atraso }}
+        {% if dias_de_atraso == 1 %}dia{% else %}dias{% endif %}.
+        Carregue a bateria e toque em "Carreguei" no inventário para zerar o prazo.
+    </p>
+{% endblock %}
