@@ -54,6 +54,19 @@ impl Ambiente {
             .await
     }
 
+    pub async fn recipients(&self) -> laravel::Result<Vec<User>> {
+        let mut ids: Vec<u64> = AmbienteMembro::query()
+            .filter(AmbienteMembro::ambiente_id.eq(self.id) & AmbienteMembro::status.eq(StatusMembro::Ativo))
+            .get()
+            .await?
+            .into_iter()
+            .map(|membro| membro.user_id)
+            .collect();
+        ids.push(self.owner_id);
+
+        User::query().filter(User::id.is_in(ids)).get().await
+    }
+
     pub async fn is_active_member(&self, user: &User) -> laravel::Result<bool> {
         AmbienteMembro::query()
             .filter(

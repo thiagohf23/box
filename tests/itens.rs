@@ -265,3 +265,59 @@ async fn an_unknown_estado_is_refused(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn using_an_item_restarts_the_cycle_and_leaves_the_charge_pending(app: Application) -> laravel::Result<()> {
+    let ana = user("ana@example.com").await?;
+    let casa = ambiente_of(&ana).await?;
+    let item = notebook_in(&casa, 30).await?;
+
+    app.travel(31.days());
+
+    assert!(item.carga_vencida());
+
+    app.post(format!("/app/itens/{}/uso", item.id))
+        .acting_as(&ana)
+        .from("/app")
+        .await
+        .assert_redirect_to("/app");
+
+    let item = Item::find_or_fail(item.id).await?;
+
+    assert!(item.ultimo_uso_em.is_some());
+    assert!(item.carga_pendente());
+    assert!(!item.carga_vencida());
+
+    app.travel(1.minutes());
+    app.post(format!("/app/itens/{}/carga", item.id))
+        .acting_as(&ana)
+        .from("/app")
+        .await
+        .assert_redirect_to("/app");
+
+    assert!(!Item::find_or_fail(item.id).await?.carga_pendente());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_battery_items_and_authorized_users_register_use(app: Application) -> laravel::Result<()> {
+    let ana = user("ana@example.com").await?;
+    let bia = user("bia@example.com").await?;
+    let casa = ambiente_of(&ana).await?;
+    let martelo = item_in(&casa, "Martelo").await?;
+    let notebook = notebook_in(&casa, 30).await?;
+
+    app.post(format!("/app/itens/{}/uso", martelo.id))
+        .acting_as(&ana)
+        .await
+        .assert_status(422);
+    app.post(format!("/app/itens/{}/uso", notebook.id))
+        .acting_as(&bia)
+        .await
+        .assert_status(404);
+
+    assert!(Item::find_or_fail(notebook.id).await?.ultimo_uso_em.is_none());
+
+    Ok(())
+}

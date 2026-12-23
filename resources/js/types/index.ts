@@ -31,6 +31,8 @@ export interface Item {
     usa_bateria: boolean;
     intervalo_carga_dias: number | null;
     ultima_carga_em: string | null;
+    ultimo_uso_em: string | null;
     carga_vencida: boolean;
+    carga_pendente: boolean;
     proxima_carga_em: string | null;
 }

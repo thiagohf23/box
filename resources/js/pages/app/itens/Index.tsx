@@ -63,21 +63,44 @@ export default function Index({ ambiente, itens }: Props) {
                                                 <BatteryWarning aria-hidden="true" /> Carga atrasada desde{' '}
                                                 {formatDate(item.proxima_carga_em)}
                                             </Badge>
+                                        ) : item.carga_pendente ? (
+                                            <Badge variant="outline">
+                                                <BatteryWarning aria-hidden="true" /> Usado, falta carregar
+                                            </Badge>
                                         ) : (
                                             <Badge variant="secondary">
                                                 <BatteryCharging aria-hidden="true" /> Carregar até{' '}
                                                 {formatDate(item.proxima_carga_em)}
                                             </Badge>
                                         )}
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() =>
-                                                router.post(`/app/itens/${item.id}/carga`, {}, { preserveScroll: true })
-                                            }
-                                        >
-                                            Carreguei
-                                        </Button>
+                                        <div className="flex gap-2">
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    router.post(
+                                                        `/app/itens/${item.id}/uso`,
+                                                        {},
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                            >
+                                                Usei
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    router.post(
+                                                        `/app/itens/${item.id}/carga`,
+                                                        {},
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
+                                            >
+                                                Carreguei
+                                            </Button>
+                                        </div>
                                     </div>
                                 )}
                             </li>
