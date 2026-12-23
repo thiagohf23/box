@@ -6,7 +6,8 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::models::{Ambiente, AmbientePolicy, Estado, Item, ItemPolicy, User};
+use crate::http::handlers::lugares;
+use crate::models::{Ambiente, AmbientePolicy, Estado, Item, ItemPolicy, Lugar, Organizador, User};
 
 #[laravel::input]
 #[validate(authorize(AmbientePolicy::view, route))]
@@ -16,6 +17,8 @@ pub struct NewItem {
         max_length(120).message("Use no máximo 120 caracteres.")
     )]
     nome: String,
+    lugar_id: Option<u64>,
+    organizador_id: Option<u64>,
     #[validate(max_length(1000).message("Use no máximo 1000 caracteres."))]
     observacoes: Option<String>,
     #[validate(min_value(1).message("A quantidade mínima é 1."))]
@@ -38,6 +41,8 @@ pub struct ItemChanges {
         max_length(120).message("Use no máximo 120 caracteres.")
     )]
     nome: String,
+    lugar_id: Option<u64>,
+    organizador_id: Option<u64>,
     #[validate(max_length(1000).message("Use no máximo 1000 caracteres."))]
     observacoes: Option<String>,
     #[validate(min_value(1).message("A quantidade mínima é 1."))]
@@ -85,14 +90,20 @@ pub async fn index(Authenticated(user): Authenticated<User>, ambiente: Ambiente)
         .map(ItemView::from)
         .collect();
 
-    Ok(inertia::render("app/itens/Index", props! { ambiente, itens }))
+    Ok(inertia::render(
+        "app/itens/Index",
+        props! { lugares => lugares::views(ambiente.id).await?, ambiente, itens },
+    ))
 }
 
 pub async fn store(ambiente: Ambiente, Valid(input): Valid<NewItem>) -> laravel::Result<Redirect> {
     let intervalo = battery_interval(input.usa_bateria, input.intervalo_carga_dias)?;
+    let (lugar_id, organizador_id) = place(ambiente.id, input.lugar_id, input.organizador_id).await?;
 
     create!(Item {
         ambiente_id: ambiente.id,
+        lugar_id: lugar_id,
+        organizador_id: organizador_id,
         nome: &input.nome,
         observacoes: input.observacoes.as_deref(),
         quantidade: input.quantidade,
@@ -111,14 +122,17 @@ pub async fn edit(Authenticated(user): Authenticated<User>, item: Item) -> larav
 
     Ok(inertia::render(
         "app/itens/Edit",
-        props! { ambiente, item => ItemView::from(item) },
+        props! { lugares => lugares::views(ambiente.id).await?, ambiente, item => ItemView::from(item) },
     ))
 }
 
 pub async fn update(mut item: Item, Valid(input): Valid<ItemChanges>) -> laravel::Result<Redirect> {
     let intervalo = battery_interval(input.usa_bateria, input.intervalo_carga_dias)?;
+    let (lugar_id, organizador_id) = place(item.ambiente_id, input.lugar_id, input.organizador_id).await?;
 
     update!(item {
+        lugar_id: lugar_id,
+        organizador_id: organizador_id,
         nome: &input.nome,
         observacoes: input.observacoes.as_deref(),
         quantidade: input.quantidade,
@@ -146,4 +160,38 @@ fn battery_interval(usa_bateria: bool, intervalo: Option<i64>) -> laravel::Resul
         (true, Some(dias)) => Ok(Some(dias)),
         (true, None) => invalid!(intervalo_carga_dias => "Informe de quantos em quantos dias carregar."),
     }
+}
+
+async fn place(
+    ambiente_id: u64,
+    lugar_id: Option<u64>,
+    organizador_id: Option<u64>,
+) -> laravel::Result<(Option<u64>, Option<u64>)> {
+    let Some(lugar_id) = lugar_id else {
+        return Ok((None, None));
+    };
+
+    let lugar_do_ambiente = Lugar::query()
+        .filter(Lugar::id.eq(lugar_id) & Lugar::ambiente_id.eq(ambiente_id))
+        .exists()
+        .await?;
+
+    if !lugar_do_ambiente {
+        invalid!(lugar_id => "Escolha um lugar deste Ambiente.");
+    }
+
+    let Some(organizador_id) = organizador_id else {
+        return Ok((Some(lugar_id), None));
+    };
+
+    let organizador_do_lugar = Organizador::query()
+        .filter(Organizador::id.eq(organizador_id) & Organizador::lugar_id.eq(lugar_id))
+        .exists()
+        .await?;
+
+    if !organizador_do_lugar {
+        invalid!(organizador_id => "Escolha um organizador deste lugar.");
+    }
+
+    Ok((Some(lugar_id), Some(organizador_id)))
 }

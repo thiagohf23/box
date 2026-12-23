@@ -4,14 +4,15 @@ import ItemForm from '@/components/item-form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
-import type { Ambiente, Item } from '@/types';
+import type { Ambiente, Item, LugarView } from '@/types';
 
 interface Props {
     ambiente: Ambiente;
     item: Item;
+    lugares: LugarView[];
 }
 
-export default function Edit({ ambiente, item }: Props) {
+export default function Edit({ ambiente, item, lugares }: Props) {
     return (
         <AppLayout title={item.nome} description={ambiente.nome}>
             <Head title={item.nome} />
@@ -26,7 +27,13 @@ export default function Edit({ ambiente, item }: Props) {
                     <CardTitle>Editar item</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-6">
-                    <ItemForm action={`/app/itens/${item.id}`} method="put" item={item} submitLabel="Salvar" />
+                    <ItemForm
+                        action={`/app/itens/${item.id}`}
+                        method="put"
+                        item={item}
+                        lugares={lugares}
+                        submitLabel="Salvar"
+                    />
                     <Form
                         action={`/app/itens/${item.id}`}
                         method="delete"
