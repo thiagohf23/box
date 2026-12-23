@@ -1,31 +1,48 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { BatteryCharging, BatteryWarning } from 'lucide-react';
 
+import InventoryFilters, { hasActiveFilters, visitInventory } from '@/components/inventory-filters';
 import ItemForm from '@/components/item-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
-import { ESTADOS, type Ambiente, type Item, type LugarView, type SharedProps } from '@/types';
+import {
+    ESTADOS,
+    type Ambiente,
+    type CategoriaView,
+    type Filtros,
+    type Item,
+    type LugarView,
+    type SharedProps,
+} from '@/types';
 
 interface Props {
     ambiente: Ambiente;
     itens: Item[];
     lugares: LugarView[];
+    categorias: CategoriaView[];
+    total: number;
+    restantes: number;
+    filtros: Filtros;
 }
 
 function formatDate(value: string | null): string {
     return value ? new Date(value).toLocaleDateString('pt-BR') : '';
 }
 
-function placeOf(item: Item, lugares: LugarView[]): string | null {
+const PAGE_SIZE = 50;
+
+function placeOf(item: Item, lugares: LugarView[], categorias: CategoriaView[]): string | null {
     const lugar = lugares.find((candidate) => candidate.id === item.lugar_id);
     const organizador = lugar?.organizadores.find((candidate) => candidate.id === item.organizador_id);
+    const categoria = categorias.find((candidate) => candidate.id === item.categoria_id);
+    const where = [lugar?.nome, organizador?.nome].filter(Boolean).join(' › ');
 
-    return [lugar?.nome, organizador?.nome].filter(Boolean).join(' › ') || null;
+    return [where, categoria?.nome].filter(Boolean).join(' · ') || null;
 }
 
-export default function Index({ ambiente, itens, lugares }: Props) {
+export default function Index({ ambiente, itens, lugares, categorias, total, restantes, filtros }: Props) {
     const { status } = usePage<SharedProps>().props;
 
     return (
@@ -42,13 +59,23 @@ export default function Index({ ambiente, itens, lugares }: Props) {
                     {status}
                 </p>
             )}
-            {itens.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Inventário vazio. Adicione o primeiro item abaixo.</p>
+            {(total > 0 || hasActiveFilters(filtros)) && (
+                <InventoryFilters
+                    ambienteId={ambiente.id}
+                    filtros={filtros}
+                    lugares={lugares}
+                    categorias={categorias}
+                />
+            )}
+            {total === 0 ? (
+                <p className="text-muted-foreground text-sm">
+                    {hasActiveFilters(filtros)
+                        ? 'Nenhum item encontrado.'
+                        : 'Inventário vazio. Adicione o primeiro item abaixo.'}
+                </p>
             ) : (
                 <>
-                    <p className="text-muted-foreground text-sm">
-                        {itens.length === 1 ? '1 item' : `${itens.length} itens`}
-                    </p>
+                    <p className="text-muted-foreground text-sm">{total === 1 ? '1 item' : `${total} itens`}</p>
                     <ul className="flex flex-col gap-2">
                         {itens.map((item) => (
                             <li key={item.id} className="flex flex-col gap-2 rounded-lg border px-4 py-3">
@@ -64,8 +91,10 @@ export default function Index({ ambiente, itens, lugares }: Props) {
                                         {ESTADOS.find((estado) => estado.value === item.estado)?.label}
                                     </span>
                                 </div>
-                                {placeOf(item, lugares) && (
-                                    <p className="text-muted-foreground text-sm">{placeOf(item, lugares)}</p>
+                                {placeOf(item, lugares, categorias) && (
+                                    <p className="text-muted-foreground text-sm">
+                                        {placeOf(item, lugares, categorias)}
+                                    </p>
                                 )}
                                 {item.usa_bateria && (
                                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -117,6 +146,18 @@ export default function Index({ ambiente, itens, lugares }: Props) {
                             </li>
                         ))}
                     </ul>
+                    {restantes > 0 && (
+                        <Button
+                            variant="outline"
+                            onClick={() =>
+                                visitInventory(ambiente.id, filtros, {
+                                    limite: Math.max(filtros.limite, itens.length) + PAGE_SIZE,
+                                })
+                            }
+                        >
+                            Mostrar mais ({restantes} restantes)
+                        </Button>
+                    )}
                 </>
             )}
             <Card>
@@ -128,6 +169,7 @@ export default function Index({ ambiente, itens, lugares }: Props) {
                         action={`/app/ambientes/${ambiente.id}/itens`}
                         method="post"
                         lugares={lugares}
+                        categorias={categorias}
                         submitLabel="Salvar item"
                     />
                 </CardContent>

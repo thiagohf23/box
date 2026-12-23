@@ -33,6 +33,9 @@ export default function Show({ ambiente, is_owner }: Props) {
                 <Button asChild variant="outline">
                     <Link href={`/app/ambientes/${ambiente.id}/lugares`}>Lugares e organizadores</Link>
                 </Button>
+                <Button asChild variant="outline">
+                    <Link href={`/app/ambientes/${ambiente.id}/categorias`}>Categorias</Link>
+                </Button>
             </div>
             {is_owner && (
                 <Card>

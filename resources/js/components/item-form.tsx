@@ -6,17 +6,18 @@ import SelectField from '@/components/select-field';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { ESTADOS, type Item, type LugarView } from '@/types';
+import { ESTADOS, type CategoriaView, type Item, type LugarView } from '@/types';
 
 interface Props {
     action: string;
     method: 'post' | 'put';
     item?: Item;
     lugares: LugarView[];
+    categorias: CategoriaView[];
     submitLabel: string;
 }
 
-export default function ItemForm({ action, method, item, lugares, submitLabel }: Props) {
+export default function ItemForm({ action, method, item, lugares, categorias, submitLabel }: Props) {
     const initialLugar = String(item?.lugar_id ?? '');
     const initialOrganizador = String(item?.organizador_id ?? '');
     const [usaBateria, setUsaBateria] = useState(item?.usa_bateria ?? false);
@@ -85,6 +86,16 @@ export default function ItemForm({ action, method, item, lugares, submitLabel }:
                             error={errors.organizador_id}
                         />
                     )}
+                    <SelectField
+                        label="Categoria"
+                        name="categoria_id"
+                        defaultValue={String(item?.categoria_id ?? '')}
+                        options={[
+                            { value: '', label: 'Sem categoria' },
+                            ...categorias.map((categoria) => ({ value: categoria.id, label: categoria.nome })),
+                        ]}
+                        error={errors.categoria_id}
+                    />
                     <SelectField
                         label="Estado"
                         name="estado"

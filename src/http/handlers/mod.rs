@@ -1,4 +1,5 @@
 pub mod ambientes;
+pub mod categorias;
 pub mod home;
 pub mod item_cargas;
 pub mod item_usos;

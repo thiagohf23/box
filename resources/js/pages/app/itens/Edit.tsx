@@ -4,15 +4,16 @@ import ItemForm from '@/components/item-form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
-import type { Ambiente, Item, LugarView } from '@/types';
+import type { Ambiente, CategoriaView, Item, LugarView } from '@/types';
 
 interface Props {
     ambiente: Ambiente;
     item: Item;
     lugares: LugarView[];
+    categorias: CategoriaView[];
 }
 
-export default function Edit({ ambiente, item, lugares }: Props) {
+export default function Edit({ ambiente, item, lugares, categorias }: Props) {
     return (
         <AppLayout title={item.nome} description={ambiente.nome}>
             <Head title={item.nome} />
@@ -32,6 +33,7 @@ export default function Edit({ ambiente, item, lugares }: Props) {
                         method="put"
                         item={item}
                         lugares={lugares}
+                        categorias={categorias}
                         submitLabel="Salvar"
                     />
                     <Form
