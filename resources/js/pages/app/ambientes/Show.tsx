@@ -26,7 +26,9 @@ export default function Show({ ambiente, is_owner }: Props) {
                     {status}
                 </p>
             )}
-            <p className="text-muted-foreground text-sm">O inventário deste Ambiente chega na fase 3.</p>
+            <Button asChild>
+                <Link href={`/app/ambientes/${ambiente.id}/itens`}>Ver inventário</Link>
+            </Button>
             {is_owner && (
                 <Card>
                     <CardHeader>
