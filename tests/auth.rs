@@ -67,7 +67,7 @@ async fn logged_in_users_skip_the_guest_pages(app: Application) -> laravel::Resu
 
     app.get("/").acting_as(&user).await.assert_redirect_to("/app");
     app.get("/login").acting_as(&user).await.assert_redirect_to("/app");
-    app.get("/app").acting_as(&user).await.assert_ok();
+    app.get("/app").acting_as(&user).await.assert_redirect_to("/app/ambientes");
     app.get("/app/perfil").acting_as(&user).await.assert_ok();
 
     Ok(())

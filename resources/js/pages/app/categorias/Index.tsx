@@ -59,16 +59,24 @@ function CategoriaRow({ categoria }: { categoria: CategoriaView }) {
             : `Excluir "${categoria.nome}"?`;
 
     return (
-        <li className="flex flex-col gap-2 rounded-lg border px-4 py-3">
-            <p className="text-muted-foreground text-xs">{plural(categoria.itens_count, 'item', 'itens')}</p>
+        <li className="flex flex-col gap-1 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+                <p className="text-muted-foreground text-sm">{plural(categoria.itens_count, 'item', 'itens')}</p>
+                <Form action={url} method="delete" onBefore={() => window.confirm(warning)}>
+                    {({ processing }) => (
+                        <Button
+                            type="submit"
+                            variant="ghost"
+                            size="sm"
+                            disabled={processing}
+                            className="text-destructive hover:text-destructive"
+                        >
+                            Excluir
+                        </Button>
+                    )}
+                </Form>
+            </div>
             <NameForm action={url} method="put" label="Categoria" defaultValue={categoria.nome} submitLabel="Salvar" />
-            <Form action={url} method="delete" onBefore={() => window.confirm(warning)}>
-                {({ processing }) => (
-                    <Button type="submit" variant="ghost" size="sm" disabled={processing}>
-                        Excluir categoria
-                    </Button>
-                )}
-            </Form>
         </li>
     );
 }
@@ -87,7 +95,7 @@ export default function Index({ ambiente, categorias }: Props) {
             {categorias.length === 0 ? (
                 <p className="text-muted-foreground text-sm">Nenhuma categoria cadastrada.</p>
             ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
                     {categorias.map((categoria) => (
                         <CategoriaRow key={categoria.id} categoria={categoria} />
                     ))}

@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 
 import ItemForm from '@/components/item-form';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
 import type { Ambiente, CategoriaView, Item, LugarView } from '@/types';
 
@@ -25,9 +25,6 @@ export default function Edit({ ambiente, item, lugares, categorias }: Props) {
                 <ChevronLeft className="size-4" aria-hidden="true" /> Inventário
             </Link>
             <Card>
-                <CardHeader>
-                    <CardTitle>Editar item</CardTitle>
-                </CardHeader>
                 <CardContent className="flex flex-col gap-6">
                     <ItemForm
                         action={`/app/itens/${item.id}`}
