@@ -57,6 +57,7 @@ struct ItemView {
     #[serde(flatten)]
     item: Item,
     carga_vencida: bool,
+    carga_pendente: bool,
     proxima_carga_em: Option<Timestamp>,
 }
 
@@ -64,6 +65,7 @@ impl From<Item> for ItemView {
     fn from(item: Item) -> Self {
         Self {
             carga_vencida: item.carga_vencida(),
+            carga_pendente: item.carga_pendente(),
             proxima_carga_em: item.proxima_carga_em(),
             item,
         }

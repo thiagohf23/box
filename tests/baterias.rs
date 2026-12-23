@@ -140,3 +140,28 @@ async fn items_without_battery_are_ignored(app: Application) -> laravel::Result<
 
     Ok(())
 }
+
+#[laravel::test]
+async fn using_the_item_before_the_deadline_postpones_the_alert(app: Application) -> laravel::Result<()> {
+    let ana = user("ana@example.com").await?;
+    let casa = ambiente_of(&ana).await?;
+    let mut item = notebook_in(&casa, 30).await?;
+    let notifications = notification::fake();
+
+    app.travel(25.days());
+    update!(item {
+        ultimo_uso_em: laravel::now()
+    })
+    .await?;
+    app.travel(10.days());
+    app.job(VerificarBaterias).await.assert_succeeded();
+
+    notifications.assert_nothing_sent();
+
+    app.travel(21.days());
+    app.job(VerificarBaterias).await.assert_succeeded();
+
+    notifications.assert_sent_times::<CargaAtrasada>(1);
+
+    Ok(())
+}

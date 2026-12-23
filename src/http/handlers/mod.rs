@@ -1,6 +1,7 @@
 pub mod ambientes;
 pub mod home;
 pub mod item_cargas;
+pub mod item_usos;
 pub mod itens;
 pub mod other_sessions;
 pub mod passkey_options;

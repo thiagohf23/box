@@ -85,7 +85,7 @@ export default function ItemForm({ action, method, item, submitLabel }: Props) {
                             type="number"
                             min={1}
                             max={365}
-                            defaultValue={item?.intervalo_carga_dias ?? ''}
+                            defaultValue={item?.intervalo_carga_dias ?? 30}
                             error={errors.intervalo_carga_dias}
                             required
                         />

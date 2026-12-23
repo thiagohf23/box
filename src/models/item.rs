@@ -30,6 +30,7 @@ pub struct Item {
     pub usa_bateria: bool,
     pub intervalo_carga_dias: Option<i64>,
     pub ultima_carga_em: Option<Timestamp>,
+    pub ultimo_uso_em: Option<Timestamp>,
     pub ultimo_alerta_em: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -41,9 +42,21 @@ impl Item {
             return None;
         }
 
-        let desde = self.ultima_carga_em.unwrap_or(self.created_at);
+        let desde = [self.ultima_carga_em, self.ultimo_uso_em]
+            .into_iter()
+            .flatten()
+            .max()
+            .unwrap_or(self.created_at);
 
         Some(desde.plus(self.intervalo_carga_dias?.days()))
+    }
+
+    pub fn carga_pendente(&self) -> bool {
+        match (self.usa_bateria, self.ultimo_uso_em, self.ultima_carga_em) {
+            (true, Some(uso), Some(carga)) => uso > carga,
+            (true, Some(_), None) => true,
+            _ => false,
+        }
     }
 
     pub fn carga_vencida(&self) -> bool {
