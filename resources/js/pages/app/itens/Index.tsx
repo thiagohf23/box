@@ -1,16 +1,18 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BatteryCharging, BatteryWarning } from 'lucide-react';
+import { BatteryCharging, BatteryWarning, MapPin, Plus } from 'lucide-react';
+import { useState } from 'react';
 
 import InventoryFilters, { hasActiveFilters, visitInventory } from '@/components/inventory-filters';
 import ItemForm from '@/components/item-form';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/AppLayout';
+import { cn } from 'cn';
 import {
     ESTADOS,
     type Ambiente,
     type CategoriaView,
+    type Estado,
     type Filtros,
     type Item,
     type LugarView,
@@ -27,128 +29,148 @@ interface Props {
     filtros: Filtros;
 }
 
-function formatDate(value: string | null): string {
-    return value ? new Date(value).toLocaleDateString('pt-BR') : '';
-}
-
 const PAGE_SIZE = 50;
 
-function placeOf(item: Item, lugares: LugarView[], categorias: CategoriaView[]): string | null {
+const ESTADO_DOT: Record<Estado, string> = {
+    otimo: 'bg-ok',
+    bom: 'bg-ok',
+    regular: 'bg-warn',
+    ruim: 'bg-alert',
+    inutilizavel: 'bg-muted-foreground',
+};
+
+function formatDate(value: string | null): string {
+    return value ? new Date(value).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '';
+}
+
+function placeOf(item: Item, lugares: LugarView[], categorias: CategoriaView[]) {
     const lugar = lugares.find((candidate) => candidate.id === item.lugar_id);
     const organizador = lugar?.organizadores.find((candidate) => candidate.id === item.organizador_id);
     const categoria = categorias.find((candidate) => candidate.id === item.categoria_id);
-    const where = [lugar?.nome, organizador?.nome].filter(Boolean).join(' › ');
 
-    return [where, categoria?.nome].filter(Boolean).join(' · ') || null;
+    return {
+        where: [lugar?.nome, organizador?.nome].filter(Boolean).join(' › '),
+        category: categoria?.nome ?? '',
+    };
+}
+
+function BatteryStrip({ item }: { item: Item }) {
+    const needsCharge = item.carga_vencida || item.carga_pendente;
+    const Icon = item.carga_vencida ? BatteryWarning : BatteryCharging;
+    const message = item.carga_vencida
+        ? `Carga atrasada desde ${formatDate(item.proxima_carga_em)}`
+        : item.carga_pendente
+          ? 'Usado, falta carregar'
+          : `Carregar até ${formatDate(item.proxima_carga_em)}`;
+
+    function register(kind: 'uso' | 'carga') {
+        router.post(`/app/itens/${item.id}/${kind}`, {}, { preserveScroll: true });
+    }
+
+    return (
+        <div className="bg-muted mt-3 flex flex-col gap-2 rounded-xl p-3">
+            <p className={cn('flex items-center gap-2 text-sm', needsCharge ? 'font-medium' : 'text-muted-foreground')}>
+                <Icon
+                    className={cn(
+                        'size-4 shrink-0',
+                        item.carga_vencida ? 'text-alert' : item.carga_pendente ? 'text-warn' : 'text-ok',
+                    )}
+                    aria-hidden="true"
+                />
+                {message}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={() => register('uso')}>
+                    Usei
+                </Button>
+                <Button variant={needsCharge ? 'brand' : 'outline'} onClick={() => register('carga')}>
+                    Carreguei
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+function ItemRow({ item, lugares, categorias }: { item: Item; lugares: LugarView[]; categorias: CategoriaView[] }) {
+    const { where, category } = placeOf(item, lugares, categorias);
+    const estado = ESTADOS.find((candidate) => candidate.value === item.estado);
+
+    return (
+        <li className="px-4 py-3">
+            <div className="flex items-start justify-between gap-3">
+                <Link
+                    href={`/app/itens/${item.id}/editar`}
+                    className="focus-visible:ring-ring/50 -m-1 flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg p-1 outline-none focus-visible:ring-3"
+                >
+                    <span className="truncate text-base font-medium">{item.nome}</span>
+                    {(where || category) && (
+                        <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-sm">
+                            {where && <MapPin className="size-3.5 shrink-0" aria-hidden="true" />}
+                            <span className="truncate">{[where, category].filter(Boolean).join(' · ')}</span>
+                        </span>
+                    )}
+                </Link>
+                <div className="flex shrink-0 flex-col items-end gap-0.5 text-sm">
+                    <span className="flex items-center gap-1.5">
+                        <span aria-hidden="true" className={cn('size-2 rounded-full', ESTADO_DOT[item.estado])} />
+                        {estado?.label}
+                    </span>
+                    {item.quantidade > 1 && <span className="text-muted-foreground">×{item.quantidade}</span>}
+                </div>
+            </div>
+            {item.usa_bateria && <BatteryStrip item={item} />}
+        </li>
+    );
 }
 
 export default function Index({ ambiente, itens, lugares, categorias, total, restantes, filtros }: Props) {
     const { status } = usePage<SharedProps>().props;
+    const [adding, setAdding] = useState(false);
+    const filtered = hasActiveFilters(filtros);
 
     return (
-        <AppLayout title="Inventário" description={ambiente.nome}>
+        <AppLayout title="Inventário" ambiente={ambiente}>
             <Head title={`Inventário · ${ambiente.nome}`} />
-            <Link
-                href={`/app/ambientes/${ambiente.id}`}
-                className="text-muted-foreground text-sm underline-offset-4 hover:underline"
-            >
-                Voltar ao Ambiente
-            </Link>
             {status && (
-                <p role="status" className="text-sm font-medium">
+                <p role="status" className="bg-ok/10 text-foreground rounded-lg px-3 py-2 text-sm font-medium">
                     {status}
                 </p>
             )}
-            {(total > 0 || hasActiveFilters(filtros)) && (
+            {(total > 0 || filtered) && (
                 <InventoryFilters
                     ambienteId={ambiente.id}
                     filtros={filtros}
                     lugares={lugares}
                     categorias={categorias}
+                    total={total}
                 />
             )}
             {total === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                    {hasActiveFilters(filtros)
-                        ? 'Nenhum item encontrado.'
-                        : 'Inventário vazio. Adicione o primeiro item abaixo.'}
-                </p>
+                <div className="flex flex-col items-start gap-3 py-6">
+                    <p className="text-lg font-medium">{filtered ? 'Nenhum item encontrado' : 'Inventário vazio'}</p>
+                    <p className="text-muted-foreground text-sm">
+                        {filtered
+                            ? 'Tente outra busca ou limpe os filtros.'
+                            : 'Cadastre o primeiro item para saber onde ele está.'}
+                    </p>
+                    {!filtered && (
+                        <Button variant="brand" size="lg" onClick={() => setAdding(true)}>
+                            <Plus aria-hidden="true" /> Adicionar primeiro item
+                        </Button>
+                    )}
+                </div>
             ) : (
                 <>
-                    <p className="text-muted-foreground text-sm">{total === 1 ? '1 item' : `${total} itens`}</p>
-                    <ul className="flex flex-col gap-2">
+                    <p className="text-muted-foreground -mb-2 text-sm">{total === 1 ? '1 item' : `${total} itens`}</p>
+                    <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
                         {itens.map((item) => (
-                            <li key={item.id} className="flex flex-col gap-2 rounded-lg border px-4 py-3">
-                                <div className="flex items-start justify-between gap-3">
-                                    <Link
-                                        href={`/app/itens/${item.id}/editar`}
-                                        className="font-medium underline-offset-4 hover:underline"
-                                    >
-                                        {item.nome}
-                                    </Link>
-                                    <span className="text-muted-foreground shrink-0 text-sm">
-                                        {item.quantidade > 1 ? `${item.quantidade}x · ` : ''}
-                                        {ESTADOS.find((estado) => estado.value === item.estado)?.label}
-                                    </span>
-                                </div>
-                                {placeOf(item, lugares, categorias) && (
-                                    <p className="text-muted-foreground text-sm">
-                                        {placeOf(item, lugares, categorias)}
-                                    </p>
-                                )}
-                                {item.usa_bateria && (
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        {item.carga_vencida ? (
-                                            <Badge variant="destructive">
-                                                <BatteryWarning aria-hidden="true" /> Carga atrasada desde{' '}
-                                                {formatDate(item.proxima_carga_em)}
-                                            </Badge>
-                                        ) : item.carga_pendente ? (
-                                            <Badge variant="outline">
-                                                <BatteryWarning aria-hidden="true" /> Usado, falta carregar
-                                            </Badge>
-                                        ) : (
-                                            <Badge variant="secondary">
-                                                <BatteryCharging aria-hidden="true" /> Carregar até{' '}
-                                                {formatDate(item.proxima_carga_em)}
-                                            </Badge>
-                                        )}
-                                        <div className="flex gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() =>
-                                                    router.post(
-                                                        `/app/itens/${item.id}/uso`,
-                                                        {},
-                                                        { preserveScroll: true },
-                                                    )
-                                                }
-                                            >
-                                                Usei
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() =>
-                                                    router.post(
-                                                        `/app/itens/${item.id}/carga`,
-                                                        {},
-                                                        { preserveScroll: true },
-                                                    )
-                                                }
-                                            >
-                                                Carreguei
-                                            </Button>
-                                        </div>
-                                    </div>
-                                )}
-                            </li>
+                            <ItemRow key={item.id} item={item} lugares={lugares} categorias={categorias} />
                         ))}
                     </ul>
                     {restantes > 0 && (
                         <Button
                             variant="outline"
+                            size="lg"
                             onClick={() =>
                                 visitInventory(ambiente.id, filtros, {
                                     limite: Math.max(filtros.limite, itens.length) + PAGE_SIZE,
@@ -160,20 +182,37 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                     )}
                 </>
             )}
-            <Card>
-                <CardHeader>
-                    <CardTitle>Novo item</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <ItemForm
-                        action={`/app/ambientes/${ambiente.id}/itens`}
-                        method="post"
-                        lugares={lugares}
-                        categorias={categorias}
-                        submitLabel="Salvar item"
-                    />
-                </CardContent>
-            </Card>
+            {total > 0 && (
+                <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30">
+                    <div className="mx-auto flex w-full max-w-xl justify-end px-4 sm:px-6">
+                        <Button
+                            variant="brand"
+                            size="lg"
+                            onClick={() => setAdding(true)}
+                            className="pointer-events-auto rounded-full px-5 shadow-lg"
+                        >
+                            <Plus aria-hidden="true" /> Adicionar
+                        </Button>
+                    </div>
+                </div>
+            )}
+            <Sheet open={adding} onOpenChange={setAdding}>
+                <SheetContent>
+                    <SheetHeader>
+                        <SheetTitle>Novo item</SheetTitle>
+                    </SheetHeader>
+                    <SheetBody>
+                        <ItemForm
+                            action={`/app/ambientes/${ambiente.id}/itens`}
+                            method="post"
+                            lugares={lugares}
+                            categorias={categorias}
+                            submitLabel="Salvar item"
+                            onSuccess={() => setAdding(false)}
+                        />
+                    </SheetBody>
+                </SheetContent>
+            </Sheet>
         </AppLayout>
     );
 }

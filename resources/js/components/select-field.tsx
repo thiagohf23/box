@@ -19,7 +19,7 @@ export default function SelectField({ label, name, options, error, id, ...select
                 id={selectId}
                 name={name}
                 aria-invalid={error ? true : undefined}
-                className="border-input bg-background focus-visible:ring-ring/50 h-9 rounded-lg border px-3 text-sm outline-none focus-visible:ring-3 disabled:opacity-50"
+                className="border-input bg-card focus-visible:ring-ring/50 h-11 rounded-lg border px-3 text-base md:h-9 md:text-sm outline-none focus-visible:ring-3 disabled:opacity-50"
                 {...select}
             >
                 {options.map((option) => (

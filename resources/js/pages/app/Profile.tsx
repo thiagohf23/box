@@ -1,4 +1,4 @@
-import { Form, Head, router, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { CheckCircle2, KeyRound, Mail, MonitorSmartphone, Shield, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -318,6 +318,11 @@ export default function Profile({ passkeys, two_factor, recovery_codes }: Props)
                     </Card>
                 </TabsContent>
             </Tabs>
+            <Button asChild variant="outline" size="lg" className="w-full">
+                <Link href="/logout" method="post" as="button">
+                    Sair da conta
+                </Link>
+            </Button>
         </AppLayout>
     );
 }

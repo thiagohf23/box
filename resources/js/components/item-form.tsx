@@ -15,9 +15,10 @@ interface Props {
     lugares: LugarView[];
     categorias: CategoriaView[];
     submitLabel: string;
+    onSuccess?: () => void;
 }
 
-export default function ItemForm({ action, method, item, lugares, categorias, submitLabel }: Props) {
+export default function ItemForm({ action, method, item, lugares, categorias, submitLabel, onSuccess }: Props) {
     const initialLugar = String(item?.lugar_id ?? '');
     const initialOrganizador = String(item?.organizador_id ?? '');
     const [usaBateria, setUsaBateria] = useState(item?.usa_bateria ?? false);
@@ -34,6 +35,7 @@ export default function ItemForm({ action, method, item, lugares, categorias, su
                 setUsaBateria(item?.usa_bateria ?? false);
                 setLugarId(initialLugar);
                 setOrganizadorId(initialOrganizador);
+                onSuccess?.();
             }}
             className="flex flex-col gap-4"
         >
@@ -45,15 +47,6 @@ export default function ItemForm({ action, method, item, lugares, categorias, su
                         defaultValue={item?.nome}
                         error={errors.nome}
                         maxLength={120}
-                        required
-                    />
-                    <Field
-                        label="Quantidade"
-                        name="quantidade"
-                        type="number"
-                        min={1}
-                        defaultValue={item?.quantidade ?? 1}
-                        error={errors.quantidade}
                         required
                     />
                     <SelectField
@@ -96,20 +89,31 @@ export default function ItemForm({ action, method, item, lugares, categorias, su
                         ]}
                         error={errors.categoria_id}
                     />
-                    <SelectField
-                        label="Estado"
-                        name="estado"
-                        defaultValue={item?.estado ?? 'bom'}
-                        options={ESTADOS}
-                        error={errors.estado}
-                    />
+                    <div className="grid grid-cols-2 gap-3">
+                        <Field
+                            label="Quantidade"
+                            name="quantidade"
+                            type="number"
+                            min={1}
+                            defaultValue={item?.quantidade ?? 1}
+                            error={errors.quantidade}
+                            required
+                        />
+                        <SelectField
+                            label="Estado"
+                            name="estado"
+                            defaultValue={item?.estado ?? 'bom'}
+                            options={ESTADOS}
+                            error={errors.estado}
+                        />
+                    </div>
                     <Field
                         label="Observações"
                         name="observacoes"
                         defaultValue={item?.observacoes ?? ''}
                         error={errors.observacoes}
                     />
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-h-11 items-center gap-3">
                         <Checkbox
                             id="usa_bateria"
                             name="usa_bateria"
@@ -117,7 +121,7 @@ export default function ItemForm({ action, method, item, lugares, categorias, su
                             checked={usaBateria}
                             onCheckedChange={(checked) => setUsaBateria(checked === true)}
                         />
-                        <Label htmlFor="usa_bateria" className="font-normal">
+                        <Label htmlFor="usa_bateria" className="flex-1 py-2.5 text-base font-normal md:text-sm">
                             Usa bateria (precisa de carga periódica)
                         </Label>
                     </div>
@@ -133,7 +137,7 @@ export default function ItemForm({ action, method, item, lugares, categorias, su
                             required
                         />
                     )}
-                    <Button type="submit" disabled={processing}>
+                    <Button type="submit" size="lg" disabled={processing} className="w-full">
                         {submitLabel}
                     </Button>
                 </>

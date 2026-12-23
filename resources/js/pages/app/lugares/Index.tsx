@@ -1,4 +1,4 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 
 import Field from '@/components/field';
 import { Button } from '@/components/ui/button';
@@ -141,16 +141,10 @@ export default function Index({ ambiente, lugares }: Props) {
     const { status } = usePage<SharedProps>().props;
 
     return (
-        <AppLayout title="Lugares" description={ambiente.nome}>
+        <AppLayout title="Lugares" ambiente={ambiente}>
             <Head title={`Lugares · ${ambiente.nome}`} />
-            <Link
-                href={`/app/ambientes/${ambiente.id}`}
-                className="text-muted-foreground text-sm underline-offset-4 hover:underline"
-            >
-                Voltar ao Ambiente
-            </Link>
             {status && (
-                <p role="status" className="text-sm font-medium">
+                <p role="status" className="bg-ok/10 rounded-lg px-3 py-2 text-sm font-medium">
                     {status}
                 </p>
             )}
