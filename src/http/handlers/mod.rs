@@ -1,3 +1,4 @@
+pub mod ambientes;
 pub mod home;
 pub mod other_sessions;
 pub mod passkey_options;

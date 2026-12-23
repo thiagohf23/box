@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
+import { Fingerprint } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -28,11 +29,21 @@ export default function PasskeyLogin() {
     const message = failure ?? errors?.passkey;
 
     return (
-        <div className="mt-4 flex flex-col gap-2 border-t pt-4">
-            <Button type="button" variant="outline" disabled={busy} onClick={() => void enter()}>
-                Entrar com passkey
+        <div className="mt-5 flex flex-col gap-3">
+            <div className="relative flex items-center" aria-hidden="true">
+                <div className="border-border w-full border-t" />
+                <span className="bg-card text-muted-foreground shrink-0 px-2.5 text-xs">ou</span>
+                <div className="border-border w-full border-t" />
+            </div>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => void enter()} className="w-full">
+                <Fingerprint className="size-4" aria-hidden="true" />
+                Entrar com digital ou Face ID
             </Button>
-            {message && <p className="text-destructive text-sm">{message}</p>}
+            {message && (
+                <p role="alert" className="text-destructive text-xs font-medium">
+                    {message}
+                </p>
+            )}
         </div>
     );
 }

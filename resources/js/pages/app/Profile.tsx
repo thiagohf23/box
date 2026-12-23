@@ -1,10 +1,13 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
+import { CheckCircle2, KeyRound, Mail, MonitorSmartphone, Shield, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import Field from '@/components/field';
 import PasskeySettings, { type Passkey } from '@/components/passkey-settings';
 import TwoFactorSettings, { type TwoFactorState } from '@/components/two-factor-settings';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/AppLayout';
 import type { SharedProps } from '@/types';
 
@@ -14,106 +17,307 @@ interface Props {
     recovery_codes: string[] | null;
 }
 
+type ProfileTab = 'conta' | 'seguranca' | 'dispositivos';
+
+function isProfileTab(value: string | null | undefined): value is ProfileTab {
+    return value === 'conta' || value === 'seguranca' || value === 'dispositivos';
+}
+
+function parseQueryTab(url: string): ProfileTab | null {
+    const parsed = new URL(url, 'http://localhost');
+    const tab = parsed.searchParams.get('aba');
+
+    return isProfileTab(tab) ? tab : null;
+}
+
+function parseHashTab(url: string): ProfileTab | null {
+    const parsed = new URL(url, 'http://localhost');
+    const tab = parsed.hash.replace(/^#/, '');
+
+    return isProfileTab(tab) ? tab : null;
+}
+
+function buildTabUrl(currentUrl: string, tab: ProfileTab): string {
+    const parsed = new URL(currentUrl, 'http://localhost');
+    parsed.searchParams.set('aba', tab);
+    parsed.hash = '';
+
+    return `${parsed.pathname}${parsed.search}`;
+}
+
+function inferFallbackTab({
+    recoveryCodes,
+    twoFactorSetup,
+    status,
+}: {
+    recoveryCodes: string[] | null;
+    twoFactorSetup: TwoFactorState['setup'];
+    status: string | null;
+}): ProfileTab {
+    if (recoveryCodes || twoFactorSetup) {
+        return 'seguranca';
+    }
+
+    if (status) {
+        if (status.includes('Passkey') || status.includes('duas etapas')) {
+            return 'seguranca';
+        }
+        if (status.includes('dispositivos')) {
+            return 'dispositivos';
+        }
+    }
+
+    return 'conta';
+}
+
+function resolveTab(
+    url: string,
+    context: {
+        recoveryCodes: string[] | null;
+        twoFactorSetup: TwoFactorState['setup'];
+        status: string | null;
+    },
+): ProfileTab {
+    return parseQueryTab(url) ?? parseHashTab(url) ?? inferFallbackTab(context);
+}
+
 export default function Profile({ passkeys, two_factor, recovery_codes }: Props) {
-    const { user, status } = usePage<SharedProps>().props;
+    const { props, url } = usePage<SharedProps>();
+    const { user, status } = props;
+    const [pendingTab, setPendingTab] = useState<ProfileTab | null>(null);
+
+    const resolvedTab = resolveTab(url, {
+        recoveryCodes: recovery_codes,
+        twoFactorSetup: two_factor.setup,
+        status,
+    });
+    const activeTab = pendingTab ?? resolvedTab;
+
+    // Normalize hash links (#seguranca) to ?aba= so Referer preserves the tab across Redirect::back().
+    useEffect(() => {
+        const hashTab = parseHashTab(window.location.href);
+
+        if (hashTab && !parseQueryTab(url)) {
+            router.replace({
+                url: buildTabUrl(url, hashTab),
+                preserveState: true,
+                preserveScroll: true,
+                preserveFlash: true,
+            });
+        }
+    }, [url]);
+
+    const handleTabChange = (value: string) => {
+        if (!isProfileTab(value) || value === activeTab) {
+            return;
+        }
+
+        setPendingTab(value);
+        router.replace({
+            url: buildTabUrl(url, value),
+            preserveState: true,
+            preserveScroll: true,
+            preserveFlash: true,
+            ...(status ? { props: (current) => ({ ...current, status: null }) } : {}),
+            onFinish: () => {
+                setPendingTab((current) => (current === value ? null : current));
+            },
+        });
+    };
 
     return (
-        <AppLayout title="Perfil">
+        <AppLayout title="Perfil" description="Gerencie sua conta, segurança e dispositivos.">
             <Head title="Perfil" />
-            <p className="text-muted-foreground text-sm">{user?.email}</p>
-            {status && (
-                <p role="status" className="text-sm font-medium">
-                    {status}
-                </p>
-            )}
 
-            <PasskeySettings passkeys={passkeys} />
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="gap-5">
+                <TabsList
+                    aria-label="Seções do perfil"
+                    className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-10"
+                >
+                    <TabsTrigger value="conta" className="gap-1.5 text-[13px] sm:text-sm">
+                        <User className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>Conta</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="seguranca" className="gap-1.5 text-[13px] sm:text-sm">
+                        <Shield className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>Segurança</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="dispositivos" className="gap-1.5 text-[13px] sm:text-sm">
+                        <MonitorSmartphone className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>Dispositivos</span>
+                    </TabsTrigger>
+                </TabsList>
 
-            <TwoFactorSettings twoFactor={two_factor} recoveryCodes={recovery_codes} />
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Trocar senha</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Form
-                        action="/app/perfil/senha"
-                        method="put"
-                        resetOnSuccess
-                        resetOnError
-                        options={{ preserveScroll: true }}
-                        className="flex flex-col gap-4"
+                {status && (
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="bg-muted/60 flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm font-medium"
                     >
-                        {({ errors, processing }) => (
-                            <>
-                                <input type="email" autoComplete="username" value={user?.email} readOnly hidden />
-                                <Field
-                                    label="Senha atual"
-                                    name="current_password"
-                                    type="password"
-                                    autoComplete="current-password"
-                                    required
-                                    error={errors.current_password}
-                                />
-                                <Field
-                                    label="Nova senha"
-                                    name="password"
-                                    type="password"
-                                    autoComplete="new-password"
-                                    required
-                                    error={errors.password}
-                                />
-                                <Field
-                                    label="Confirmar nova senha"
-                                    name="password_confirmation"
-                                    type="password"
-                                    autoComplete="new-password"
-                                    required
-                                    error={errors.password_confirmation}
-                                />
-                                <Button type="submit" disabled={processing}>
-                                    Salvar senha
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-                </CardContent>
-            </Card>
+                        <CheckCircle2 className="text-foreground size-4 shrink-0" aria-hidden="true" />
+                        <span>{status}</span>
+                    </div>
+                )}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Outros dispositivos</CardTitle>
-                    <CardDescription>Encerra as sessões abertas em outros aparelhos.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Form
-                        action="/app/perfil/sessoes"
-                        method="delete"
-                        resetOnSuccess
-                        resetOnError
-                        options={{ preserveScroll: true }}
-                        className="flex flex-col gap-4"
-                    >
-                        {({ errors, processing }) => (
-                            <>
-                                <input type="email" autoComplete="username" value={user?.email} readOnly hidden />
-                                <Field
-                                    label="Sua senha"
-                                    name="password"
-                                    id="sessions_password"
-                                    type="password"
-                                    autoComplete="current-password"
-                                    required
-                                    error={errors.password}
+                <TabsContent
+                    value="conta"
+                    className="focus-visible:ring-ring/50 flex flex-col gap-4 focus-visible:rounded-xl focus-visible:ring-2"
+                >
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Mail className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+                                Dados da conta
+                            </CardTitle>
+                            <CardDescription>Informações usadas para identificar seu acesso.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                {user?.name && (
+                                    <div className="bg-muted/40 flex flex-col gap-0.5 rounded-lg border px-3 py-2">
+                                        <dt className="text-muted-foreground text-xs">Nome</dt>
+                                        <dd className="truncate font-medium">{user.name}</dd>
+                                    </div>
+                                )}
+                                <div className="bg-muted/40 flex flex-col gap-0.5 rounded-lg border px-3 py-2">
+                                    <dt className="text-muted-foreground text-xs">E-mail</dt>
+                                    <dd className="break-all font-medium">{user?.email}</dd>
+                                </div>
+                            </dl>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <KeyRound className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+                                Trocar senha
+                            </CardTitle>
+                            <CardDescription>Use uma senha com pelo menos 8 caracteres.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Form
+                                action="/app/perfil/senha"
+                                method="put"
+                                resetOnSuccess
+                                resetOnError
+                                options={{ preserveScroll: true }}
+                                className="flex flex-col gap-4"
+                            >
+                                {({ errors, processing }) => (
+                                    <>
+                                        <input
+                                            type="email"
+                                            autoComplete="username"
+                                            value={user?.email ?? ''}
+                                            readOnly
+                                            hidden
+                                        />
+                                        <Field
+                                            label="Senha atual"
+                                            name="current_password"
+                                            type="password"
+                                            autoComplete="current-password"
+                                            required
+                                            error={errors.current_password}
+                                        />
+                                        <Field
+                                            label="Nova senha"
+                                            name="password"
+                                            type="password"
+                                            autoComplete="new-password"
+                                            required
+                                            error={errors.password}
+                                        />
+                                        <Field
+                                            label="Confirmar nova senha"
+                                            name="password_confirmation"
+                                            type="password"
+                                            autoComplete="new-password"
+                                            required
+                                            error={errors.password_confirmation}
+                                        />
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="w-full sm:w-auto sm:self-start"
+                                        >
+                                            Salvar senha
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent
+                    value="seguranca"
+                    className="focus-visible:ring-ring/50 flex flex-col gap-4 focus-visible:rounded-xl focus-visible:ring-2"
+                >
+                    <PasskeySettings passkeys={passkeys} />
+                    <TwoFactorSettings twoFactor={two_factor} recoveryCodes={recovery_codes} />
+                </TabsContent>
+
+                <TabsContent
+                    value="dispositivos"
+                    className="focus-visible:ring-ring/50 flex flex-col gap-4 focus-visible:rounded-xl focus-visible:ring-2"
+                >
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <MonitorSmartphone
+                                    className="text-muted-foreground size-4 shrink-0"
+                                    aria-hidden="true"
                                 />
-                                <Button type="submit" variant="outline" disabled={processing}>
-                                    Sair dos outros dispositivos
-                                </Button>
-                            </>
-                        )}
-                    </Form>
-                </CardContent>
-            </Card>
+                                Outros dispositivos
+                            </CardTitle>
+                            <CardDescription>
+                                Encerra as sessões abertas em outros aparelhos. Este aparelho continua conectado.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Form
+                                action="/app/perfil/sessoes"
+                                method="delete"
+                                resetOnSuccess
+                                resetOnError
+                                options={{ preserveScroll: true }}
+                                className="flex flex-col gap-4"
+                            >
+                                {({ errors, processing }) => (
+                                    <>
+                                        <input
+                                            type="email"
+                                            autoComplete="username"
+                                            value={user?.email ?? ''}
+                                            readOnly
+                                            hidden
+                                        />
+                                        <Field
+                                            label="Sua senha"
+                                            name="password"
+                                            id="sessions_password"
+                                            type="password"
+                                            autoComplete="current-password"
+                                            required
+                                            error={errors.password}
+                                        />
+                                        <Button
+                                            type="submit"
+                                            variant="outline"
+                                            disabled={processing}
+                                            className="w-full sm:w-auto sm:self-start"
+                                        >
+                                            Sair dos outros dispositivos
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
         </AppLayout>
     );
 }
