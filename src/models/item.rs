@@ -1,0 +1,72 @@
+use laravel::auth::{Access, policy};
+use laravel::model::model;
+use laravel::prelude::*;
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+use crate::models::{Ambiente, AmbientePolicy, User};
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Estado {
+    Otimo,
+    Bom,
+    Regular,
+    Ruim,
+    Inutilizavel,
+}
+
+#[model(table = "itens")]
+pub struct Item {
+    pub id: u64,
+    pub ambiente_id: u64,
+    pub nome: String,
+    pub observacoes: Option<String>,
+    #[default]
+    pub quantidade: i64,
+    #[default]
+    pub estado: Estado,
+    #[default]
+    pub usa_bateria: bool,
+    pub intervalo_carga_dias: Option<i64>,
+    pub ultima_carga_em: Option<Timestamp>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+impl Item {
+    pub fn proxima_carga_em(&self) -> Option<Timestamp> {
+        if !self.usa_bateria {
+            return None;
+        }
+
+        let desde = self.ultima_carga_em.unwrap_or(self.created_at);
+
+        Some(desde.plus(self.intervalo_carga_dias?.days()))
+    }
+
+    pub fn carga_vencida(&self) -> bool {
+        self.proxima_carga_em().is_some_and(|data| data.is_past())
+    }
+
+    pub async fn ambiente(&self) -> laravel::Result<Ambiente> {
+        Ambiente::find_or_fail(self.ambiente_id).await
+    }
+}
+
+pub struct ItemPolicy;
+
+#[policy]
+impl ItemPolicy {
+    pub async fn view(user: &User, item: &Item) -> laravel::Result<Access> {
+        AmbientePolicy::view(user, &item.ambiente().await?).await
+    }
+
+    pub async fn update(user: &User, item: &Item) -> laravel::Result<Access> {
+        Self::view(user, item).await
+    }
+
+    pub async fn delete(user: &User, item: &Item) -> laravel::Result<Access> {
+        Self::view(user, item).await
+    }
+}
