@@ -20,6 +20,8 @@ pub enum Estado {
 pub struct Item {
     pub id: u64,
     pub ambiente_id: u64,
+    pub lugar_id: Option<u64>,
+    pub organizador_id: Option<u64>,
     pub nome: String,
     pub observacoes: Option<String>,
     #[default]

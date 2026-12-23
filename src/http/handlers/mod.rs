@@ -3,6 +3,8 @@ pub mod home;
 pub mod item_cargas;
 pub mod item_usos;
 pub mod itens;
+pub mod lugares;
+pub mod organizadores;
 pub mod other_sessions;
 pub mod passkey_options;
 pub mod passkey_session_options;

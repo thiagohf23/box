@@ -3,8 +3,9 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    ambientes, home, item_cargas, item_usos, itens, other_sessions, passkey_options, passkey_session_options,
-    passkey_sessions, passkeys, passwords, profile, sessions, two_factor, two_factor_challenges, welcome,
+    ambientes, home, item_cargas, item_usos, itens, lugares, organizadores, other_sessions, passkey_options,
+    passkey_session_options, passkey_sessions, passkeys, passwords, profile, sessions, two_factor,
+    two_factor_challenges, welcome,
 };
 
 pub fn routes(route: &mut Router) {
@@ -31,6 +32,13 @@ pub fn routes(route: &mut Router) {
         route.delete("/app/ambientes/{ambiente}", ambientes::destroy);
         route.get("/app/ambientes/{ambiente}/itens", itens::index);
         route.post("/app/ambientes/{ambiente}/itens", itens::store);
+        route.get("/app/ambientes/{ambiente}/lugares", lugares::index);
+        route.post("/app/ambientes/{ambiente}/lugares", lugares::store);
+        route.put("/app/lugares/{lugar}", lugares::update);
+        route.delete("/app/lugares/{lugar}", lugares::destroy);
+        route.post("/app/lugares/{lugar}/organizadores", organizadores::store);
+        route.put("/app/organizadores/{organizador}", organizadores::update);
+        route.delete("/app/organizadores/{organizador}", organizadores::destroy);
         route.get("/app/itens/{item}/editar", itens::edit);
         route.put("/app/itens/{item}", itens::update);
         route.delete("/app/itens/{item}", itens::destroy);

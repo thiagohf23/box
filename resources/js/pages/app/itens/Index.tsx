@@ -6,18 +6,26 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
-import { ESTADOS, type Ambiente, type Item, type SharedProps } from '@/types';
+import { ESTADOS, type Ambiente, type Item, type LugarView, type SharedProps } from '@/types';
 
 interface Props {
     ambiente: Ambiente;
     itens: Item[];
+    lugares: LugarView[];
 }
 
 function formatDate(value: string | null): string {
     return value ? new Date(value).toLocaleDateString('pt-BR') : '';
 }
 
-export default function Index({ ambiente, itens }: Props) {
+function placeOf(item: Item, lugares: LugarView[]): string | null {
+    const lugar = lugares.find((candidate) => candidate.id === item.lugar_id);
+    const organizador = lugar?.organizadores.find((candidate) => candidate.id === item.organizador_id);
+
+    return [lugar?.nome, organizador?.nome].filter(Boolean).join(' › ') || null;
+}
+
+export default function Index({ ambiente, itens, lugares }: Props) {
     const { status } = usePage<SharedProps>().props;
 
     return (
@@ -56,6 +64,9 @@ export default function Index({ ambiente, itens }: Props) {
                                         {ESTADOS.find((estado) => estado.value === item.estado)?.label}
                                     </span>
                                 </div>
+                                {placeOf(item, lugares) && (
+                                    <p className="text-muted-foreground text-sm">{placeOf(item, lugares)}</p>
+                                )}
                                 {item.usa_bateria && (
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         {item.carga_vencida ? (
@@ -113,7 +124,12 @@ export default function Index({ ambiente, itens }: Props) {
                     <CardTitle>Novo item</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <ItemForm action={`/app/ambientes/${ambiente.id}/itens`} method="post" submitLabel="Salvar item" />
+                    <ItemForm
+                        action={`/app/ambientes/${ambiente.id}/itens`}
+                        method="post"
+                        lugares={lugares}
+                        submitLabel="Salvar item"
+                    />
                 </CardContent>
             </Card>
         </AppLayout>

@@ -2,27 +2,38 @@ import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 
 import Field from '@/components/field';
+import SelectField from '@/components/select-field';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { ESTADOS, type Item } from '@/types';
+import { ESTADOS, type Item, type LugarView } from '@/types';
 
 interface Props {
     action: string;
     method: 'post' | 'put';
     item?: Item;
+    lugares: LugarView[];
     submitLabel: string;
 }
 
-export default function ItemForm({ action, method, item, submitLabel }: Props) {
+export default function ItemForm({ action, method, item, lugares, submitLabel }: Props) {
+    const initialLugar = String(item?.lugar_id ?? '');
+    const initialOrganizador = String(item?.organizador_id ?? '');
     const [usaBateria, setUsaBateria] = useState(item?.usa_bateria ?? false);
+    const [lugarId, setLugarId] = useState(initialLugar);
+    const [organizadorId, setOrganizadorId] = useState(initialOrganizador);
+    const organizadores = lugares.find((lugar) => String(lugar.id) === lugarId)?.organizadores ?? [];
 
     return (
         <Form
             action={action}
             method={method}
             resetOnSuccess
-            onSuccess={() => setUsaBateria(item?.usa_bateria ?? false)}
+            onSuccess={() => {
+                setUsaBateria(item?.usa_bateria ?? false);
+                setLugarId(initialLugar);
+                setOrganizadorId(initialOrganizador);
+            }}
             className="flex flex-col gap-4"
         >
             {({ errors, processing }) => (
@@ -44,22 +55,43 @@ export default function ItemForm({ action, method, item, submitLabel }: Props) {
                         error={errors.quantidade}
                         required
                     />
-                    <div className="flex flex-col gap-1.5">
-                        <Label htmlFor="estado">Estado</Label>
-                        <select
-                            id="estado"
-                            name="estado"
-                            defaultValue={item?.estado ?? 'bom'}
-                            className="border-input bg-background focus-visible:ring-ring/50 h-9 rounded-lg border px-3 text-sm outline-none focus-visible:ring-3"
-                        >
-                            {ESTADOS.map((estado) => (
-                                <option key={estado.value} value={estado.value}>
-                                    {estado.label}
-                                </option>
-                            ))}
-                        </select>
-                        {errors.estado && <p className="text-destructive text-xs font-medium">{errors.estado}</p>}
-                    </div>
+                    <SelectField
+                        label="Lugar"
+                        name="lugar_id"
+                        value={lugarId}
+                        onChange={(event) => {
+                            setLugarId(event.target.value);
+                            setOrganizadorId('');
+                        }}
+                        options={[
+                            { value: '', label: 'Sem lugar' },
+                            ...lugares.map((lugar) => ({ value: lugar.id, label: lugar.nome })),
+                        ]}
+                        error={errors.lugar_id}
+                    />
+                    {organizadores.length > 0 && (
+                        <SelectField
+                            label="Organizador"
+                            name="organizador_id"
+                            value={organizadorId}
+                            onChange={(event) => setOrganizadorId(event.target.value)}
+                            options={[
+                                { value: '', label: 'Sem organizador' },
+                                ...organizadores.map((organizador) => ({
+                                    value: organizador.id,
+                                    label: organizador.nome,
+                                })),
+                            ]}
+                            error={errors.organizador_id}
+                        />
+                    )}
+                    <SelectField
+                        label="Estado"
+                        name="estado"
+                        defaultValue={item?.estado ?? 'bom'}
+                        options={ESTADOS}
+                        error={errors.estado}
+                    />
                     <Field
                         label="Observações"
                         name="observacoes"

@@ -24,6 +24,8 @@ export const ESTADOS: { value: Estado; label: string }[] = [
 export interface Item {
     id: number;
     ambiente_id: number;
+    lugar_id: number | null;
+    organizador_id: number | null;
     nome: string;
     observacoes: string | null;
     quantidade: number;
@@ -35,4 +37,17 @@ export interface Item {
     carga_vencida: boolean;
     carga_pendente: boolean;
     proxima_carga_em: string | null;
+}
+
+export interface OrganizadorView {
+    id: number;
+    nome: string;
+    itens_count: number;
+}
+
+export interface LugarView {
+    id: number;
+    nome: string;
+    itens_count: number;
+    organizadores: OrganizadorView[];
 }

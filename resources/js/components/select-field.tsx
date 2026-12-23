@@ -1,0 +1,34 @@
+import type { ComponentProps } from 'react';
+
+import { Label } from '@/components/ui/label';
+
+type Props = ComponentProps<'select'> & {
+    label: string;
+    name: string;
+    options: { value: string | number; label: string }[];
+    error?: string;
+};
+
+export default function SelectField({ label, name, options, error, id, ...select }: Props) {
+    const selectId = id ?? name;
+
+    return (
+        <div className="flex flex-col gap-1.5">
+            <Label htmlFor={selectId}>{label}</Label>
+            <select
+                id={selectId}
+                name={name}
+                aria-invalid={error ? true : undefined}
+                className="border-input bg-background focus-visible:ring-ring/50 h-9 rounded-lg border px-3 text-sm outline-none focus-visible:ring-3 disabled:opacity-50"
+                {...select}
+            >
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+            {error && <p className="text-destructive text-xs font-medium">{error}</p>}
+        </div>
+    );
+}

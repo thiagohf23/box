@@ -26,9 +26,14 @@ export default function Show({ ambiente, is_owner }: Props) {
                     {status}
                 </p>
             )}
-            <Button asChild>
-                <Link href={`/app/ambientes/${ambiente.id}/itens`}>Ver inventário</Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+                <Button asChild>
+                    <Link href={`/app/ambientes/${ambiente.id}/itens`}>Ver inventário</Link>
+                </Button>
+                <Button asChild variant="outline">
+                    <Link href={`/app/ambientes/${ambiente.id}/lugares`}>Lugares e organizadores</Link>
+                </Button>
+            </div>
             {is_owner && (
                 <Card>
                     <CardHeader>
