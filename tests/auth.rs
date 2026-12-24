@@ -62,12 +62,36 @@ async fn the_sixth_attempt_in_a_minute_is_refused(app: Application) -> laravel::
 }
 
 #[laravel::test]
+async fn the_login_limit_lifts_after_a_minute(app: Application) -> laravel::Result<()> {
+    ana().await?;
+
+    for _ in 0..5 {
+        app.post("/login").from("/login").form(WRONG).await.assert_redirect();
+    }
+
+    app.post("/login").from("/login").form(RIGHT).await.assert_guest();
+
+    app.travel(61.seconds());
+
+    app.post("/login")
+        .from("/login")
+        .form(RIGHT)
+        .await
+        .assert_redirect_to("/app");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn logged_in_users_skip_the_guest_pages(app: Application) -> laravel::Result<()> {
     let user = ana().await?;
 
     app.get("/").acting_as(&user).await.assert_redirect_to("/app");
     app.get("/login").acting_as(&user).await.assert_redirect_to("/app");
-    app.get("/app").acting_as(&user).await.assert_redirect_to("/app/ambientes");
+    app.get("/app")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/app/ambientes");
     app.get("/app/perfil").acting_as(&user).await.assert_ok();
 
     Ok(())
