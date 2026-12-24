@@ -1,10 +1,11 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Form, router, usePage } from '@inertiajs/react';
 import { Fingerprint, KeyRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import Field from '@/components/field';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { createPasskey, passkeyMessage, passkeysSupported } from '@/lib/passkey';
 import type { SharedProps } from '@/types';
@@ -13,6 +14,60 @@ export interface Passkey {
     id: number;
     name: string;
     last_used_at: string | null;
+}
+
+function RemovePasskey({ passkey, nameId }: { passkey: Passkey; nameId: string }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <>
+            <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground hover:text-destructive shrink-0"
+                aria-describedby={nameId}
+                onClick={() => setOpen(true)}
+            >
+                Remover
+            </Button>
+            <Sheet open={open} onOpenChange={setOpen}>
+                <SheetContent>
+                    <SheetHeader>
+                        <SheetTitle>Remover passkey</SheetTitle>
+                        <SheetDescription>
+                            Digite sua senha para remover &quot;{passkey.name}&quot;. Esse aparelho deixa de entrar sem
+                            senha.
+                        </SheetDescription>
+                    </SheetHeader>
+                    <SheetBody>
+                        <Form
+                            action={`/app/perfil/passkeys/${passkey.id}`}
+                            method="delete"
+                            options={{ preserveScroll: true }}
+                            onSuccess={() => setOpen(false)}
+                            className="flex flex-col gap-4"
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    <Field
+                                        label="Senha"
+                                        name="password"
+                                        type="password"
+                                        autoComplete="current-password"
+                                        error={errors.password}
+                                        required
+                                    />
+                                    <Button type="submit" variant="destructive" size="lg" disabled={processing}>
+                                        Remover passkey
+                                    </Button>
+                                </>
+                            )}
+                        </Form>
+                    </SheetBody>
+                </SheetContent>
+            </Sheet>
+        </>
+    );
 }
 
 export default function PasskeySettings({ passkeys }: { passkeys: Passkey[] }) {
@@ -83,22 +138,7 @@ export default function PasskeySettings({ passkeys }: { passkeys: Passkey[] }) {
                                             </p>
                                         </div>
                                     </div>
-                                    <Button
-                                        asChild
-                                        variant="ghost"
-                                        size="sm"
-                                        className="text-muted-foreground hover:text-destructive shrink-0"
-                                    >
-                                        <Link
-                                            href={`/app/perfil/passkeys/${passkey.id}`}
-                                            method="delete"
-                                            as="button"
-                                            preserveScroll
-                                            aria-describedby={nameId}
-                                        >
-                                            Remover
-                                        </Link>
-                                    </Button>
+                                    <RemovePasskey passkey={passkey} nameId={nameId} />
                                 </li>
                             );
                         })}

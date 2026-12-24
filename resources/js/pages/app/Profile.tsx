@@ -132,7 +132,7 @@ export default function Profile({ passkeys, two_factor, recovery_codes }: Props)
             <Tabs value={activeTab} onValueChange={handleTabChange} className="gap-5">
                 <TabsList
                     aria-label="Seções do perfil"
-                    className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-10"
+                    className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-12 md:group-data-horizontal/tabs:h-10"
                 >
                     <TabsTrigger value="conta" className="gap-1.5 text-[13px] sm:text-sm">
                         <User className="size-3.5 shrink-0" aria-hidden="true" />

@@ -60,7 +60,9 @@ pub fn routes(route: &mut Router) {
             .post("/app/perfil/passkeys/opcoes", passkey_options::store)
             .middleware(password_guesses());
         route.post("/app/perfil/passkeys", passkeys::store);
-        route.delete("/app/perfil/passkeys/{passkey}", passkeys::destroy);
+        route
+            .delete("/app/perfil/passkeys/{passkey}", passkeys::destroy)
+            .middleware(password_guesses());
         route
             .post("/app/perfil/2fa", two_factor::store)
             .middleware(password_guesses());

@@ -15,7 +15,7 @@ const REFUSED: &str = "Não foi possível entrar com a passkey.";
 #[laravel::input]
 #[validate(anyone)]
 pub struct Assertion {
-    #[validate(required)]
+    #[validate(required, max_length(8192))]
     credential: String,
 }
 

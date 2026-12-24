@@ -82,12 +82,25 @@ async fn only_the_owner_removes_a_passkey(app: Application) -> laravel::Result<(
     let passkey = passkey_of(&ana).await?;
     let url = format!("/app/perfil/passkeys/{}", passkey.id);
 
-    app.delete(&url).acting_as(&bia).await.assert_status(404);
+    app.delete(&url)
+        .acting_as(&bia)
+        .form([("password", "senha-antiga-123")])
+        .await
+        .assert_status(404);
     app.assert_database_count("passkeys", 1).await;
 
     app.delete(&url)
         .acting_as(&ana)
         .from("/app/perfil")
+        .form([("password", "errada")])
+        .await
+        .assert_redirect_back_with_errors(&["password"]);
+    app.assert_database_count("passkeys", 1).await;
+
+    app.delete(&url)
+        .acting_as(&ana)
+        .from("/app/perfil")
+        .form([("password", "senha-antiga-123")])
         .await
         .assert_redirect_to("/app/perfil");
     app.assert_database_empty("passkeys").await;

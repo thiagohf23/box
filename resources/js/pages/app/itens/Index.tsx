@@ -63,8 +63,14 @@ function BatteryStrip({ item }: { item: Item }) {
           ? 'Usado, falta carregar'
           : `Carregar até ${formatDate(item.proxima_carga_em)}`;
 
+    const [pending, setPending] = useState(false);
+
     function register(kind: 'uso' | 'carga') {
-        router.post(`/app/itens/${item.id}/${kind}`, {}, { preserveScroll: true });
+        router.post(
+            `/app/itens/${item.id}/${kind}`,
+            {},
+            { preserveScroll: true, onStart: () => setPending(true), onFinish: () => setPending(false) },
+        );
     }
 
     return (
@@ -80,10 +86,14 @@ function BatteryStrip({ item }: { item: Item }) {
                 {message}
             </p>
             <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" onClick={() => register('uso')}>
+                <Button variant="outline" disabled={pending} onClick={() => register('uso')}>
                     Usei
                 </Button>
-                <Button variant={needsCharge ? 'brand' : 'outline'} onClick={() => register('carga')}>
+                <Button
+                    variant={needsCharge ? 'brand' : 'outline'}
+                    disabled={pending}
+                    onClick={() => register('carga')}
+                >
                     Carreguei
                 </Button>
             </div>
@@ -100,7 +110,7 @@ function ItemRow({ item, lugares, categorias }: { item: Item; lugares: LugarView
             <div className="flex items-start justify-between gap-3">
                 <Link
                     href={`/app/itens/${item.id}/editar`}
-                    className="focus-visible:ring-ring/50 -m-1 flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg p-1 outline-none focus-visible:ring-3"
+                    className="focus-visible:ring-ring/50 -m-1 flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-lg p-1 outline-none focus-visible:ring-3"
                 >
                     <span className="truncate text-base font-medium">{item.nome}</span>
                     {(where || category) && (

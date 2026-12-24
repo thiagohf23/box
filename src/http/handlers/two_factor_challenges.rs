@@ -44,7 +44,7 @@ fn pending(session: &Session) -> Option<Pending> {
 #[laravel::input]
 #[validate(anyone)]
 pub struct Code {
-    #[validate(required.message("Informe o código."))]
+    #[validate(required.message("Informe o código."), max_length(64))]
     code: String,
 }
 

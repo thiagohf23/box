@@ -63,6 +63,7 @@ pub struct ItemChanges {
 #[laravel::query]
 pub struct ItemFilters {
     #[default]
+    #[validate(max_length(120))]
     q: String,
     lugar_id: Option<u64>,
     categoria_id: Option<u64>,
