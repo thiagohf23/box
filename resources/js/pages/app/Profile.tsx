@@ -1,4 +1,4 @@
-import { Form, Head, router, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { CheckCircle2, KeyRound, Mail, MonitorSmartphone, Shield, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -132,7 +132,7 @@ export default function Profile({ passkeys, two_factor, recovery_codes }: Props)
             <Tabs value={activeTab} onValueChange={handleTabChange} className="gap-5">
                 <TabsList
                     aria-label="Seções do perfil"
-                    className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-10"
+                    className="grid w-full grid-cols-3 group-data-horizontal/tabs:h-12 md:group-data-horizontal/tabs:h-10"
                 >
                     <TabsTrigger value="conta" className="gap-1.5 text-[13px] sm:text-sm">
                         <User className="size-3.5 shrink-0" aria-hidden="true" />
@@ -318,6 +318,11 @@ export default function Profile({ passkeys, two_factor, recovery_codes }: Props)
                     </Card>
                 </TabsContent>
             </Tabs>
+            <Button asChild variant="outline" size="lg" className="w-full">
+                <Link href="/logout" method="post" as="button">
+                    Sair da conta
+                </Link>
+            </Button>
         </AppLayout>
     );
 }

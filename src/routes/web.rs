@@ -3,8 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    ambientes, home, item_cargas, item_usos, itens, lugares, organizadores, other_sessions, passkey_options,
-    passkey_session_options, passkey_sessions, passkeys, passwords, profile, sessions, two_factor,
+    ambientes, categorias, home, item_cargas, item_usos, itens, lugares, organizadores, other_sessions,
+    passkey_options, passkey_session_options, passkey_sessions, passkeys, passwords, profile, sessions, two_factor,
     two_factor_challenges, welcome,
 };
 
@@ -39,6 +39,10 @@ pub fn routes(route: &mut Router) {
         route.post("/app/lugares/{lugar}/organizadores", organizadores::store);
         route.put("/app/organizadores/{organizador}", organizadores::update);
         route.delete("/app/organizadores/{organizador}", organizadores::destroy);
+        route.get("/app/ambientes/{ambiente}/categorias", categorias::index);
+        route.post("/app/ambientes/{ambiente}/categorias", categorias::store);
+        route.put("/app/categorias/{categoria}", categorias::update);
+        route.delete("/app/categorias/{categoria}", categorias::destroy);
         route.get("/app/itens/{item}/editar", itens::edit);
         route.put("/app/itens/{item}", itens::update);
         route.delete("/app/itens/{item}", itens::destroy);
@@ -56,7 +60,9 @@ pub fn routes(route: &mut Router) {
             .post("/app/perfil/passkeys/opcoes", passkey_options::store)
             .middleware(password_guesses());
         route.post("/app/perfil/passkeys", passkeys::store);
-        route.delete("/app/perfil/passkeys/{passkey}", passkeys::destroy);
+        route
+            .delete("/app/perfil/passkeys/{passkey}", passkeys::destroy)
+            .middleware(password_guesses());
         route
             .post("/app/perfil/2fa", two_factor::store)
             .middleware(password_guesses());

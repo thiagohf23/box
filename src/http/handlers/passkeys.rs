@@ -1,4 +1,5 @@
 use laravel::auth::Authenticated;
+use laravel::hash::Password;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::session::Session;
@@ -17,8 +18,18 @@ pub struct NewPasskey {
         max_length(60).message("Use no máximo 60 caracteres."),
     )]
     name: String,
-    #[validate(required)]
+    #[validate(required, max_length(8192))]
     credential: String,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct Removal {
+    #[validate(
+        required.message("Informe a senha."),
+        current_password.message("A senha está incorreta."),
+    )]
+    password: Password,
 }
 
 pub async fn store(
@@ -58,7 +69,11 @@ pub async fn store(
     Ok(Redirect::back().with("status", "Passkey cadastrada."))
 }
 
-pub async fn destroy(Authenticated(user): Authenticated<User>, Params(id): Params<u64>) -> laravel::Result<Redirect> {
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    Params(id): Params<u64>,
+    Valid(_): Valid<Removal>,
+) -> laravel::Result<Redirect> {
     let passkey = Passkey::query()
         .filter(Passkey::id.eq(id) & Passkey::user_id.eq(user.id))
         .first_or_fail()

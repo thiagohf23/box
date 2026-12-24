@@ -16,24 +16,16 @@ export default function Show({ ambiente, is_owner }: Props) {
     const url = `/app/ambientes/${ambiente.id}`;
 
     return (
-        <AppLayout title={ambiente.nome} description={ambiente.tipo}>
+        <AppLayout title={ambiente.nome} description={ambiente.tipo} ambiente={ambiente}>
             <Head title={ambiente.nome} />
-            <Link href="/app/ambientes" className="text-muted-foreground text-sm underline-offset-4 hover:underline">
-                Trocar de Ambiente
-            </Link>
             {status && (
-                <p role="status" className="text-sm font-medium">
+                <p role="status" className="bg-ok/10 rounded-lg px-3 py-2 text-sm font-medium">
                     {status}
                 </p>
             )}
-            <div className="flex flex-wrap gap-2">
-                <Button asChild>
-                    <Link href={`/app/ambientes/${ambiente.id}/itens`}>Ver inventário</Link>
-                </Button>
-                <Button asChild variant="outline">
-                    <Link href={`/app/ambientes/${ambiente.id}/lugares`}>Lugares e organizadores</Link>
-                </Button>
-            </div>
+            <Button asChild variant="outline" size="lg">
+                <Link href="/app/ambientes">Trocar de Ambiente</Link>
+            </Button>
             {is_owner && (
                 <Card>
                     <CardHeader>
@@ -60,7 +52,7 @@ export default function Show({ ambiente, is_owner }: Props) {
                                         maxLength={40}
                                         required
                                     />
-                                    <Button type="submit" disabled={processing}>
+                                    <Button type="submit" size="lg" disabled={processing}>
                                         Salvar
                                     </Button>
                                 </>
@@ -72,7 +64,13 @@ export default function Show({ ambiente, is_owner }: Props) {
                             onBefore={() => window.confirm('Excluir este Ambiente? Tudo dentro dele será apagado.')}
                         >
                             {({ processing }) => (
-                                <Button type="submit" variant="destructive" disabled={processing}>
+                                <Button
+                                    type="submit"
+                                    variant="destructive"
+                                    size="lg"
+                                    disabled={processing}
+                                    className="w-full"
+                                >
                                     Excluir Ambiente
                                 </Button>
                             )}

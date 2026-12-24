@@ -1,4 +1,5 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { ChevronRight } from 'lucide-react';
 
 import Field from '@/components/field';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ export default function Index({ ambientes }: Props) {
         <AppLayout title="Ambientes" description="Escolha onde guardar e organizar suas coisas.">
             <Head title="Ambientes" />
             {status && (
-                <p role="status" className="text-sm font-medium">
+                <p role="status" className="bg-ok/10 rounded-lg px-3 py-2 text-sm font-medium">
                     {status}
                 </p>
             )}
@@ -26,15 +27,18 @@ export default function Index({ ambientes }: Props) {
                     Você ainda não tem nenhum Ambiente. Crie o primeiro abaixo.
                 </p>
             ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
                     {ambientes.map((ambiente) => (
                         <li key={ambiente.id}>
                             <Link
-                                href={`/app/ambientes/${ambiente.id}`}
-                                className="hover:bg-muted focus-visible:ring-ring/50 flex items-center justify-between rounded-lg border px-4 py-3 outline-none focus-visible:ring-3"
+                                href={`/app/ambientes/${ambiente.id}/itens`}
+                                className="hover:bg-muted focus-visible:ring-ring/50 flex min-h-16 items-center justify-between gap-3 px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-inset"
                             >
-                                <span className="font-medium">{ambiente.nome}</span>
-                                <span className="text-muted-foreground text-sm">{ambiente.tipo}</span>
+                                <span className="flex min-w-0 flex-col">
+                                    <span className="truncate text-base font-medium">{ambiente.nome}</span>
+                                    <span className="text-muted-foreground text-sm">{ambiente.tipo}</span>
+                                </span>
+                                <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
                             </Link>
                         </li>
                     ))}
@@ -51,7 +55,7 @@ export default function Index({ ambientes }: Props) {
                             <>
                                 <Field label="Nome" name="nome" error={errors.nome} maxLength={60} required />
                                 <Field label="Tipo" name="tipo" error={errors.tipo} maxLength={40} required />
-                                <Button type="submit" disabled={processing}>
+                                <Button type="submit" size="lg" disabled={processing}>
                                     Criar Ambiente
                                 </Button>
                             </>

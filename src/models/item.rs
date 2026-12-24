@@ -22,6 +22,7 @@ pub struct Item {
     pub ambiente_id: u64,
     pub lugar_id: Option<u64>,
     pub organizador_id: Option<u64>,
+    pub categoria_id: Option<u64>,
     pub nome: String,
     pub observacoes: Option<String>,
     #[default]

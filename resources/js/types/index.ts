@@ -26,6 +26,7 @@ export interface Item {
     ambiente_id: number;
     lugar_id: number | null;
     organizador_id: number | null;
+    categoria_id: number | null;
     nome: string;
     observacoes: string | null;
     quantidade: number;
@@ -50,4 +51,18 @@ export interface LugarView {
     nome: string;
     itens_count: number;
     organizadores: OrganizadorView[];
+}
+
+export interface CategoriaView {
+    id: number;
+    nome: string;
+    itens_count: number;
+}
+
+export interface Filtros {
+    q: string;
+    lugar_id: number | null;
+    categoria_id: number | null;
+    estado: Estado | null;
+    limite: number;
 }
