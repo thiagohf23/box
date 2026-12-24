@@ -22,6 +22,8 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            // The local HTTPS proxy runs on this machine and tells us that the browser used HTTPS...
+            middleware.trust_proxies(["127.0.0.1", "::1"]);
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });

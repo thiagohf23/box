@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import ColorDot from '@/components/color-dot';
 import SelectField from '@/components/select-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,14 +45,14 @@ export default function InventoryFilters({ ambienteId, filtros, lugares, categor
     const lugar = lugares.find((candidate) => candidate.id === filtros.lugar_id);
     const categoria = categorias.find((candidate) => candidate.id === filtros.categoria_id);
     const estado = ESTADOS.find((candidate) => candidate.value === filtros.estado);
-    const activeChips: { label: string; remove: Partial<Filtros> }[] = [];
+    const activeChips: { label: string; cor?: string | null; remove: Partial<Filtros> }[] = [];
 
     if (lugar) {
-        activeChips.push({ label: lugar.nome, remove: { lugar_id: null } });
+        activeChips.push({ label: lugar.nome, cor: lugar.cor, remove: { lugar_id: null } });
     }
 
     if (categoria) {
-        activeChips.push({ label: categoria.nome, remove: { categoria_id: null } });
+        activeChips.push({ label: categoria.nome, cor: categoria.cor, remove: { categoria_id: null } });
     }
 
     if (estado) {
@@ -132,6 +133,7 @@ export default function InventoryFilters({ ambienteId, filtros, lugares, categor
                                     onClick={() => visitInventory(ambienteId, filtros, chip.remove)}
                                     aria-label={`Remover filtro ${chip.label}`}
                                 >
+                                    <ColorDot cor={chip.cor} />
                                     {chip.label}
                                     <X aria-hidden="true" />
                                 </Button>
@@ -160,6 +162,7 @@ export default function InventoryFilters({ ambienteId, filtros, lugares, categor
                                 { value: '', label: 'Todos os lugares' },
                                 ...lugares.map((item) => ({ value: item.id, label: item.nome })),
                             ]}
+                            cor={lugar?.cor}
                         />
                         <SelectField
                             label="Estado"
@@ -194,6 +197,7 @@ export default function InventoryFilters({ ambienteId, filtros, lugares, categor
                                                 visitInventory(ambienteId, filtros, { categoria_id: item.id })
                                             }
                                         >
+                                            <ColorDot cor={item.cor} />
                                             {item.nome}
                                         </Button>
                                     ))}

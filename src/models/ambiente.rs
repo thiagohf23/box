@@ -19,6 +19,7 @@ pub struct Ambiente {
     pub owner_id: u64,
     pub nome: String,
     pub tipo: String,
+    pub cor: Option<String>,
     #[default]
     pub saldo: i64,
     pub created_at: Timestamp,

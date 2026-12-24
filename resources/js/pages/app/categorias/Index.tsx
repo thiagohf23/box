@@ -1,5 +1,8 @@
 import { Form, Head, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
+import ColorDot from '@/components/color-dot';
+import ColorField from '@/components/color-field';
 import Field from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,29 +23,42 @@ function NameForm({
     method,
     label,
     defaultValue,
+    defaultCor,
     submitLabel,
 }: {
     action: string;
     method: 'post' | 'put';
     label: string;
     defaultValue?: string;
+    defaultCor?: string | null;
     submitLabel: string;
 }) {
+    const [colorKey, setColorKey] = useState(0);
+
     return (
-        <Form action={action} method={method} resetOnSuccess={method === 'post'} className="flex items-start gap-2">
+        <Form
+            action={action}
+            method={method}
+            resetOnSuccess={method === 'post'}
+            onSuccess={() => {
+                if (method === 'post') {
+                    setColorKey((key) => key + 1);
+                }
+            }}
+            className="flex flex-col gap-3"
+        >
             {({ errors, processing }) => (
                 <>
-                    <div className="min-w-0 flex-1">
-                        <Field
-                            label={label}
-                            name="nome"
-                            defaultValue={defaultValue}
-                            error={errors.nome}
-                            maxLength={60}
-                            required
-                        />
-                    </div>
-                    <Button type="submit" variant="outline" disabled={processing} className="mt-[1.375rem]">
+                    <Field
+                        label={label}
+                        name="nome"
+                        defaultValue={defaultValue}
+                        error={errors.nome}
+                        maxLength={60}
+                        required
+                    />
+                    <ColorField key={colorKey} name="cor" defaultValue={defaultCor} error={errors.cor} />
+                    <Button type="submit" variant="outline" disabled={processing} className="self-start">
                         {submitLabel}
                     </Button>
                 </>
@@ -59,9 +75,15 @@ function CategoriaRow({ categoria }: { categoria: CategoriaView }) {
             : `Excluir "${categoria.nome}"?`;
 
     return (
-        <li className="flex flex-col gap-1 px-4 py-3">
+        <li className="flex flex-col gap-3 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
-                <p className="text-muted-foreground text-sm">{plural(categoria.itens_count, 'item', 'itens')}</p>
+                <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                    <ColorDot cor={categoria.cor} />
+                    <span className="truncate">{categoria.nome}</span>
+                    <span className="text-muted-foreground shrink-0 font-normal">
+                        · {plural(categoria.itens_count, 'item', 'itens')}
+                    </span>
+                </p>
                 <Form action={url} method="delete" onBefore={() => window.confirm(warning)}>
                     {({ processing }) => (
                         <Button
@@ -76,7 +98,14 @@ function CategoriaRow({ categoria }: { categoria: CategoriaView }) {
                     )}
                 </Form>
             </div>
-            <NameForm action={url} method="put" label="Categoria" defaultValue={categoria.nome} submitLabel="Salvar" />
+            <NameForm
+                action={url}
+                method="put"
+                label="Categoria"
+                defaultValue={categoria.nome}
+                defaultCor={categoria.cor}
+                submitLabel="Salvar"
+            />
         </li>
     );
 }

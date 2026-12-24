@@ -25,6 +25,8 @@ pub struct Item {
     pub categoria_id: Option<u64>,
     pub nome: String,
     pub observacoes: Option<String>,
+    #[serde(skip_serializing)]
+    pub foto: Option<String>,
     #[default]
     pub quantidade: i64,
     #[default]

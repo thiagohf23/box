@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 
+import ColorDot from '@/components/color-dot';
 import { Label } from '@/components/ui/label';
 
 type Props = ComponentProps<'select'> & {
@@ -7,6 +8,7 @@ type Props = ComponentProps<'select'> & {
     name: string;
     options: { value: string | number; label: string }[];
     error?: string;
+    cor?: string | null;
 };
 
 export default function SelectField({
@@ -14,6 +16,7 @@ export default function SelectField({
     name,
     options,
     error,
+    cor,
     id,
     'aria-describedby': describedBy,
     ...select
@@ -24,7 +27,10 @@ export default function SelectField({
 
     return (
         <div className="flex flex-col gap-1.5">
-            <Label htmlFor={selectId}>{label}</Label>
+            <Label htmlFor={selectId} className="flex items-center gap-2">
+                <ColorDot cor={cor} />
+                {label}
+            </Label>
             <select
                 id={selectId}
                 name={name}

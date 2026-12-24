@@ -1,9 +1,11 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BatteryCharging, BatteryWarning, MapPin, Plus } from 'lucide-react';
+import { BatteryCharging, BatteryWarning, MapPin, Package, Plus } from 'lucide-react';
 import { useState } from 'react';
 
+import ColorDot from '@/components/color-dot';
 import InventoryFilters, { hasActiveFilters, visitInventory } from '@/components/inventory-filters';
 import ItemForm from '@/components/item-form';
+import PhotoCapture from '@/components/photo-capture';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/AppLayout';
@@ -50,7 +52,7 @@ function placeOf(item: Item, lugares: LugarView[], categorias: CategoriaView[]) 
 
     return {
         where: [lugar?.nome, organizador?.nome].filter(Boolean).join(' › '),
-        category: categoria?.nome ?? '',
+        category: categoria,
     };
 }
 
@@ -110,15 +112,39 @@ function ItemRow({ item, lugares, categorias }: { item: Item; lugares: LugarView
             <div className="flex items-start justify-between gap-3">
                 <Link
                     href={`/app/itens/${item.id}/editar`}
-                    className="focus-visible:ring-ring/50 -m-1 flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-lg p-1 outline-none focus-visible:ring-3"
+                    className="focus-visible:ring-ring/50 -m-1 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg p-1 outline-none focus-visible:ring-3"
                 >
-                    <span className="truncate text-base font-medium">{item.nome}</span>
-                    {(where || category) && (
-                        <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-sm">
-                            {where && <MapPin className="size-3.5 shrink-0" aria-hidden="true" />}
-                            <span className="truncate">{[where, category].filter(Boolean).join(' · ')}</span>
+                    {item.foto ? (
+                        <img
+                            src={item.foto}
+                            alt=""
+                            className="size-12 shrink-0 rounded-lg object-cover"
+                            loading="lazy"
+                        />
+                    ) : (
+                        <span
+                            aria-hidden="true"
+                            className="bg-muted text-muted-foreground flex size-12 shrink-0 items-center justify-center rounded-lg"
+                        >
+                            <Package className="size-5" />
                         </span>
                     )}
+                    <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+                        <span className="truncate text-base font-medium">{item.nome}</span>
+                        {(where || category) && (
+                            <span className="text-muted-foreground flex min-w-0 items-center gap-1 text-sm">
+                                {where && <MapPin className="size-3.5 shrink-0" aria-hidden="true" />}
+                                {where && <span className="truncate">{where}</span>}
+                                {where && category && <span aria-hidden="true">·</span>}
+                                {category && (
+                                    <span className="flex min-w-0 items-center gap-1">
+                                        <ColorDot cor={category.cor} />
+                                        <span className="truncate">{category.nome}</span>
+                                    </span>
+                                )}
+                            </span>
+                        )}
+                    </span>
                 </Link>
                 <div className="flex shrink-0 flex-col items-end gap-0.5 text-sm">
                     <span className="flex items-center gap-1.5">
@@ -136,7 +162,19 @@ function ItemRow({ item, lugares, categorias }: { item: Item; lugares: LugarView
 export default function Index({ ambiente, itens, lugares, categorias, total, restantes, filtros }: Props) {
     const { status } = usePage<SharedProps>().props;
     const [adding, setAdding] = useState(false);
+    const [capturing, setCapturing] = useState(false);
+    const [foto, setFoto] = useState<File | null>(null);
     const filtered = hasActiveFilters(filtros);
+
+    function startAdding() {
+        setFoto(null);
+        setCapturing(true);
+    }
+
+    function closeAdding() {
+        setAdding(false);
+        setFoto(null);
+    }
 
     return (
         <AppLayout title="Inventário" ambiente={ambiente}>
@@ -164,7 +202,7 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                             : 'Cadastre o primeiro item para saber onde ele está.'}
                     </p>
                     {!filtered && (
-                        <Button variant="brand" size="lg" onClick={() => setAdding(true)}>
+                        <Button variant="brand" size="lg" onClick={startAdding}>
                             <Plus aria-hidden="true" /> Adicionar primeiro item
                         </Button>
                     )}
@@ -200,7 +238,7 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                         <Button
                             variant="brand"
                             size="lg"
-                            onClick={() => setAdding(true)}
+                            onClick={startAdding}
                             className="pointer-events-auto rounded-full px-5 shadow-lg"
                         >
                             <Plus aria-hidden="true" /> Adicionar
@@ -208,7 +246,27 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                     </div>
                 </div>
             )}
-            <Sheet open={adding} onOpenChange={setAdding}>
+            <PhotoCapture
+                open={capturing}
+                onOpenChange={setCapturing}
+                onSave={(file) => {
+                    setFoto(file);
+                    setAdding(true);
+                }}
+                onSkip={() => {
+                    setCapturing(false);
+                    setAdding(true);
+                }}
+            />
+            <Sheet
+                open={adding}
+                onOpenChange={(open) => {
+                    setAdding(open);
+                    if (!open) {
+                        setFoto(null);
+                    }
+                }}
+            >
                 <SheetContent>
                     <SheetHeader>
                         <SheetTitle>Novo item</SheetTitle>
@@ -218,10 +276,11 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                         <ItemForm
                             action={`/app/ambientes/${ambiente.id}/itens`}
                             method="post"
+                            fotoInicial={foto}
                             lugares={lugares}
                             categorias={categorias}
                             submitLabel="Salvar item"
-                            onSuccess={() => setAdding(false)}
+                            onSuccess={closeAdding}
                         />
                     </SheetBody>
                 </SheetContent>

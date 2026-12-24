@@ -1,5 +1,6 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 
+import ColorField from '@/components/color-field';
 import Field from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -52,6 +53,7 @@ export default function Show({ ambiente, is_owner }: Props) {
                                         maxLength={40}
                                         required
                                     />
+                                    <ColorField defaultValue={ambiente.cor} error={errors.cor} />
                                     <Button type="submit" size="lg" disabled={processing}>
                                         Salvar
                                     </Button>
