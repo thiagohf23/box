@@ -1,11 +1,23 @@
 use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
+use laravel::model::update;
+use laravel::prelude::*;
 use laravel::session::Session;
 use serde_json::json;
 
 use crate::http::handlers::two_factor::SETUP;
 use crate::models::{Passkey, User};
 use crate::support::two_factor;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct ProfileChanges {
+    #[validate(
+        required.message("Informe seu nome."),
+        max_length(120).message("Use no máximo 120 caracteres.")
+    )]
+    nome: String,
+}
 
 pub async fn show(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Page> {
     let passkeys = Passkey::query()
@@ -34,4 +46,13 @@ pub async fn show(Authenticated(user): Authenticated<User>, session: Session) ->
             two_factor => json!({ "enabled": enabled, "setup": setup }),
         },
     ))
+}
+
+pub async fn update(
+    Authenticated(mut user): Authenticated<User>,
+    Valid(input): Valid<ProfileChanges>,
+) -> laravel::Result<Redirect> {
+    update!(user { name: &input.nome }).await?;
+
+    Ok(Redirect::back().with("status", "Perfil atualizado."))
 }

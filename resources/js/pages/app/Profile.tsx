@@ -2,6 +2,7 @@ import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { CheckCircle2, KeyRound, Mail, MonitorSmartphone, Shield, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import Avatar from '@/components/avatar';
 import Field from '@/components/field';
 import PasskeySettings, { type Passkey } from '@/components/passkey-settings';
 import TwoFactorSettings, { type TwoFactorState } from '@/components/two-factor-settings';
@@ -171,19 +172,42 @@ export default function Profile({ passkeys, two_factor, recovery_codes }: Props)
                             </CardTitle>
                             <CardDescription>Informações usadas para identificar seu acesso.</CardDescription>
                         </CardHeader>
-                        <CardContent>
-                            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                {user?.name && (
-                                    <div className="bg-muted/40 flex flex-col gap-0.5 rounded-lg border px-3 py-2">
-                                        <dt className="text-muted-foreground text-xs">Nome</dt>
-                                        <dd className="truncate font-medium">{user.name}</dd>
-                                    </div>
-                                )}
-                                <div className="bg-muted/40 flex flex-col gap-0.5 rounded-lg border px-3 py-2">
-                                    <dt className="text-muted-foreground text-xs">E-mail</dt>
-                                    <dd className="break-all font-medium">{user?.email}</dd>
+                        <CardContent className="flex flex-col gap-5">
+                            <div className="flex items-center gap-3">
+                                <Avatar name={user?.name ?? ''} size="lg" />
+                                <div className="flex min-w-0 flex-col gap-0.5">
+                                    <p className="truncate font-semibold">{user?.name || 'Sem nome'}</p>
+                                    <p className="text-muted-foreground truncate text-sm">{user?.email}</p>
                                 </div>
-                            </dl>
+                            </div>
+                            <Form
+                                key={user?.name ?? ''}
+                                action="/app/perfil"
+                                method="put"
+                                options={{ preserveScroll: true }}
+                                className="flex flex-col gap-3"
+                            >
+                                {({ errors, processing }) => (
+                                    <>
+                                        <Field
+                                            label="Nome"
+                                            name="nome"
+                                            defaultValue={user?.name ?? ''}
+                                            error={errors.nome}
+                                            maxLength={120}
+                                            autoComplete="name"
+                                            required
+                                        />
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="w-full sm:w-auto sm:self-start"
+                                        >
+                                            Salvar nome
+                                        </Button>
+                                    </>
+                                )}
+                            </Form>
                         </CardContent>
                     </Card>
 

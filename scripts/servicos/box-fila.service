@@ -1,0 +1,11 @@
+[Unit]
+Description=box: fila de jobs
+
+[Service]
+WorkingDirectory=%h/.local/share/box
+ExecStart=%h/.local/share/box/box queue:work
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

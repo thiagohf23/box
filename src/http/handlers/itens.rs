@@ -1,4 +1,5 @@
 use laravel::auth::Authenticated;
+use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -7,8 +8,9 @@ use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
-use crate::http::handlers::{categorias, lugares};
+use crate::http::handlers::{categorias, item_fotos, lugares};
 use crate::models::{Ambiente, AmbientePolicy, Categoria, Estado, Item, ItemPolicy, Lugar, Organizador, User};
+use crate::support::foto;
 
 #[laravel::input]
 #[validate(authorize(AmbientePolicy::view, route))]
@@ -23,6 +25,8 @@ pub struct NewItem {
     categoria_id: Option<u64>,
     #[validate(max_length(1000).message("Use no máximo 1000 caracteres."))]
     observacoes: Option<String>,
+    #[validate(image.message("Envie uma imagem."), max_kilobytes(2048).message("Use uma imagem de até 2 MB."))]
+    foto: Option<UploadedFile>,
     #[validate(min_value(1).message("A quantidade mínima é 1."))]
     quantidade: i64,
     estado: Estado,
@@ -48,6 +52,10 @@ pub struct ItemChanges {
     categoria_id: Option<u64>,
     #[validate(max_length(1000).message("Use no máximo 1000 caracteres."))]
     observacoes: Option<String>,
+    #[validate(image.message("Envie uma imagem."), max_kilobytes(2048).message("Use uma imagem de até 2 MB."))]
+    foto: Option<UploadedFile>,
+    #[serde(default)]
+    remover_foto: bool,
     #[validate(min_value(1).message("A quantidade mínima é 1."))]
     quantidade: i64,
     estado: Estado,
@@ -77,19 +85,28 @@ pub struct ItemFilters {
 struct ItemView {
     #[serde(flatten)]
     item: Item,
+    foto: Option<String>,
     carga_vencida: bool,
     carga_pendente: bool,
     proxima_carga_em: Option<Timestamp>,
 }
 
-impl From<Item> for ItemView {
-    fn from(item: Item) -> Self {
-        Self {
+impl ItemView {
+    fn new(item: Item) -> laravel::Result<Self> {
+        // The path changes with every new photo, so `v` keeps browsers from showing the cached old one...
+        let foto = item
+            .foto
+            .as_deref()
+            .map(|path| route!(item_fotos::show, item = item.id, v = path))
+            .transpose()?;
+
+        Ok(Self {
             carga_vencida: item.carga_vencida(),
             carga_pendente: item.carga_pendente(),
             proxima_carga_em: item.proxima_carga_em(),
+            foto,
             item,
-        }
+        })
     }
 }
 
@@ -120,15 +137,15 @@ pub async fn index(
     }
 
     let total = query.count().await?;
-    let itens: Vec<ItemView> = query
+    let itens = query
         .order_by(Item::created_at.desc())
         .order_by(Item::id.desc())
         .limit(filtros.limite)
         .get()
         .await?
         .into_iter()
-        .map(ItemView::from)
-        .collect();
+        .map(ItemView::new)
+        .collect::<laravel::Result<Vec<_>>>()?;
     let restantes = total.saturating_sub(itens.len() as u64);
     let filtros = json!({
         "q": busca,
@@ -156,20 +173,27 @@ pub async fn store(ambiente: Ambiente, Valid(input): Valid<NewItem>) -> laravel:
     let intervalo = battery_interval(input.usa_bateria, input.intervalo_carga_dias)?;
     let (lugar_id, organizador_id) = place(ambiente.id, input.lugar_id, input.organizador_id).await?;
     let categoria_id = category(ambiente.id, input.categoria_id).await?;
+    let foto = store_foto(input.foto.as_ref()).await?;
 
-    create!(Item {
+    let salvo = create!(Item {
         ambiente_id: ambiente.id,
         lugar_id: lugar_id,
         organizador_id: organizador_id,
         categoria_id: categoria_id,
         nome: &input.nome,
         observacoes: input.observacoes.as_deref(),
+        foto: foto.as_deref(),
         quantidade: input.quantidade,
         estado: input.estado,
         usa_bateria: input.usa_bateria,
         intervalo_carga_dias: intervalo,
     })
-    .await?;
+    .await;
+
+    if let Err(error) = salvo {
+        foto::discard(foto).await;
+        return Err(error);
+    }
 
     Ok(redirect!(index, &ambiente).with("status", "Item salvo."))
 }
@@ -177,6 +201,7 @@ pub async fn store(ambiente: Ambiente, Valid(input): Valid<NewItem>) -> laravel:
 pub async fn edit(Authenticated(user): Authenticated<User>, item: Item) -> laravel::Result<Page> {
     user.authorize(ItemPolicy::update, &item).await?;
     let ambiente = item.ambiente().await?;
+    let item = ItemView::new(item)?;
 
     Ok(inertia::render(
         "app/itens/Edit",
@@ -184,7 +209,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, item: Item) -> larav
             lugares => lugares::views(ambiente.id).await?,
             categorias => categorias::views(ambiente.id).await?,
             ambiente,
-            item => ItemView::from(item),
+            item,
         },
     ))
 }
@@ -193,19 +218,36 @@ pub async fn update(mut item: Item, Valid(input): Valid<ItemChanges>) -> laravel
     let intervalo = battery_interval(input.usa_bateria, input.intervalo_carga_dias)?;
     let (lugar_id, organizador_id) = place(item.ambiente_id, input.lugar_id, input.organizador_id).await?;
     let categoria_id = category(item.ambiente_id, input.categoria_id).await?;
+    let foto_anterior = item.foto.clone();
+    let foto_nova = store_foto(input.foto.as_ref()).await?;
+    let foto = match &foto_nova {
+        Some(nova) => Some(nova.clone()),
+        None if input.remover_foto => None,
+        None => foto_anterior.clone(),
+    };
 
-    update!(item {
+    let salvo = update!(item {
         lugar_id: lugar_id,
         organizador_id: organizador_id,
         categoria_id: categoria_id,
         nome: &input.nome,
         observacoes: input.observacoes.as_deref(),
+        foto: foto.as_deref(),
         quantidade: input.quantidade,
         estado: input.estado,
         usa_bateria: input.usa_bateria,
         intervalo_carga_dias: intervalo,
     })
-    .await?;
+    .await;
+
+    if let Err(error) = salvo {
+        foto::discard(foto_nova).await;
+        return Err(error);
+    }
+
+    if foto != foto_anterior {
+        foto::discard(foto_anterior).await;
+    }
 
     Ok(redirect!(index, &item.ambiente().await?).with("status", "Item atualizado."))
 }
@@ -213,10 +255,19 @@ pub async fn update(mut item: Item, Valid(input): Valid<ItemChanges>) -> laravel
 pub async fn destroy(Authenticated(user): Authenticated<User>, item: Item) -> laravel::Result<Redirect> {
     user.authorize(ItemPolicy::delete, &item).await?;
     let ambiente = item.ambiente().await?;
+    let foto = item.foto.clone();
 
     item.delete().await?;
+    foto::discard(foto).await;
 
     Ok(redirect!(index, &ambiente).with("status", "Item excluído."))
+}
+
+async fn store_foto(foto: Option<&UploadedFile>) -> laravel::Result<Option<String>> {
+    match foto {
+        Some(foto) => Ok(Some(foto.store("itens").await?)),
+        None => Ok(None),
+    }
 }
 
 fn battery_interval(usa_bateria: bool, intervalo: Option<i64>) -> laravel::Result<Option<i64>> {

@@ -1,14 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Box, MapPin, Package, Settings2, Tags, User, type LucideIcon } from 'lucide-react';
+import { Box, MapPin, Package, Settings2, Tags, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import Avatar from '@/components/avatar';
+import ThemeToggle from '@/components/theme-toggle';
+import { contrastText, isHex } from '@/lib/color';
 import { cn } from 'cn';
 import type { SharedProps } from '@/types';
 
 interface Props {
     title: string;
     description?: string;
-    ambiente?: { id: number; nome: string };
+    ambiente?: { id: number; nome: string; cor?: string | null };
     children: ReactNode;
 }
 
@@ -36,10 +39,12 @@ function tabsFor(ambiente: { id: number }, path: string): Tab[] {
 }
 
 export default function AppLayout({ title, description, ambiente, children }: Props) {
-    const { url } = usePage<SharedProps>();
+    const { url, props } = usePage<SharedProps>();
+    const { user } = props;
     const path = url.split(/[?#]/)[0];
     const tabs = ambiente ? tabsFor(ambiente, path) : [];
     const isProfile = path === '/app/perfil';
+    const brandHex = ambiente?.cor && isHex(ambiente.cor) ? ambiente.cor : null;
 
     return (
         <div className="bg-background text-foreground min-h-svh">
@@ -56,22 +61,31 @@ export default function AppLayout({ title, description, ambiente, children }: Pr
                         aria-label={ambiente ? `${ambiente.nome}, trocar de Ambiente` : 'box, trocar de Ambiente'}
                         className="focus-visible:ring-ring/50 -ml-2 inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight outline-none focus-visible:ring-3"
                     >
-                        <span className="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-md">
-                            <Box className="size-4" aria-hidden="true" />
+                        <span
+                            className={cn(
+                                'flex size-7 shrink-0 items-center justify-center rounded-md',
+                                !brandHex && 'bg-primary text-primary-foreground',
+                            )}
+                            style={brandHex ? { backgroundColor: brandHex, color: contrastText(brandHex) } : undefined}
+                        >
+                            <Box className={cn('size-4', !brandHex && 'text-primary-foreground')} aria-hidden="true" />
                         </span>
                         <span className="truncate">{ambiente ? ambiente.nome : 'box'}</span>
                     </Link>
-                    <Link
-                        href="/app/perfil"
-                        aria-label="Perfil"
-                        aria-current={isProfile ? 'page' : undefined}
-                        className={cn(
-                            'focus-visible:ring-ring/50 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3',
-                            isProfile ? 'bg-brand text-brand-foreground' : 'text-muted-foreground hover:bg-muted',
-                        )}
-                    >
-                        <User className="size-5" aria-hidden="true" />
-                    </Link>
+                    <div className="-mr-2 flex shrink-0 items-center gap-1">
+                        <ThemeToggle />
+                        <Link
+                            href="/app/perfil"
+                            aria-label={user ? `Perfil de ${user.name}` : 'Perfil'}
+                            aria-current={isProfile ? 'page' : undefined}
+                            className={cn(
+                                'focus-visible:ring-ring/50 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3',
+                                isProfile ? 'ring-brand ring-2' : 'hover:bg-muted',
+                            )}
+                        >
+                            <Avatar name={user?.name ?? ''} size="sm" />
+                        </Link>
+                    </div>
                 </div>
             </header>
             <main

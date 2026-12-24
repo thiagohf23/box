@@ -1,5 +1,8 @@
 import { Form, Head, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
+import ColorDot from '@/components/color-dot';
+import ColorField from '@/components/color-field';
 import Field from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,29 +23,42 @@ function NameForm({
     method,
     label,
     defaultValue,
+    defaultCor,
     submitLabel,
 }: {
     action: string;
     method: 'post' | 'put';
     label: string;
     defaultValue?: string;
+    defaultCor?: string | null;
     submitLabel: string;
 }) {
+    const [colorKey, setColorKey] = useState(0);
+
     return (
-        <Form action={action} method={method} resetOnSuccess={method === 'post'} className="flex items-start gap-2">
+        <Form
+            action={action}
+            method={method}
+            resetOnSuccess={method === 'post'}
+            onSuccess={() => {
+                if (method === 'post') {
+                    setColorKey((key) => key + 1);
+                }
+            }}
+            className="flex flex-col gap-3"
+        >
             {({ errors, processing }) => (
                 <>
-                    <div className="min-w-0 flex-1">
-                        <Field
-                            label={label}
-                            name="nome"
-                            defaultValue={defaultValue}
-                            error={errors.nome}
-                            maxLength={60}
-                            required
-                        />
-                    </div>
-                    <Button type="submit" variant="outline" disabled={processing} className="mt-[1.375rem]">
+                    <Field
+                        label={label}
+                        name="nome"
+                        defaultValue={defaultValue}
+                        error={errors.nome}
+                        maxLength={60}
+                        required
+                    />
+                    <ColorField key={colorKey} name="cor" defaultValue={defaultCor} error={errors.cor} />
+                    <Button type="submit" variant="outline" disabled={processing} className="self-start">
                         {submitLabel}
                     </Button>
                 </>
@@ -59,13 +75,20 @@ function OrganizadorRow({ organizador }: { organizador: OrganizadorView }) {
             : `Excluir "${organizador.nome}"?`;
 
     return (
-        <li className="flex flex-col gap-2 border-l-2 pl-3">
-            <p className="text-muted-foreground text-xs">{plural(organizador.itens_count, 'item', 'itens')}</p>
+        <li className="flex flex-col gap-3 border-l-2 pl-3">
+            <p className="flex items-center gap-2 text-xs font-medium">
+                <ColorDot cor={organizador.cor} />
+                <span className="truncate">{organizador.nome}</span>
+                <span className="text-muted-foreground font-normal">
+                    · {plural(organizador.itens_count, 'item', 'itens')}
+                </span>
+            </p>
             <NameForm
                 action={url}
                 method="put"
                 label="Organizador"
                 defaultValue={organizador.nome}
+                defaultCor={organizador.cor}
                 submitLabel="Salvar"
             />
             <Form action={url} method="delete" onBefore={() => window.confirm(warning)}>
@@ -95,7 +118,10 @@ function LugarCard({ lugar }: { lugar: LugarView }) {
         <li className="rounded-lg border">
             <details>
                 <summary className="focus-visible:ring-ring/50 flex cursor-pointer items-center justify-between gap-3 rounded-lg px-4 py-3 outline-none focus-visible:ring-3">
-                    <span className="font-medium">{lugar.nome}</span>
+                    <span className="flex min-w-0 items-center gap-2 font-medium">
+                        <ColorDot cor={lugar.cor} />
+                        <span className="truncate">{lugar.nome}</span>
+                    </span>
                     <span className="text-muted-foreground text-sm">
                         {plural(lugar.itens_count, 'item', 'itens')} ·{' '}
                         {plural(lugar.organizadores.length, 'organizador', 'organizadores')}
@@ -107,6 +133,7 @@ function LugarCard({ lugar }: { lugar: LugarView }) {
                         method="put"
                         label="Nome do lugar"
                         defaultValue={lugar.nome}
+                        defaultCor={lugar.cor}
                         submitLabel="Salvar"
                     />
                     {lugar.organizadores.length === 0 ? (

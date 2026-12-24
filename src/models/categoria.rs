@@ -9,6 +9,7 @@ pub struct Categoria {
     pub id: u64,
     pub ambiente_id: u64,
     pub nome: String,
+    pub cor: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

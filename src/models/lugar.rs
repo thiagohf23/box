@@ -9,6 +9,7 @@ pub struct Lugar {
     pub id: u64,
     pub ambiente_id: u64,
     pub nome: String,
+    pub cor: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -24,6 +25,7 @@ pub struct Organizador {
     pub ambiente_id: u64,
     pub lugar_id: u64,
     pub nome: String,
+    pub cor: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

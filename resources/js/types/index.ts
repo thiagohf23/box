@@ -8,6 +8,7 @@ export interface Ambiente {
     id: number;
     nome: string;
     tipo: string;
+    cor: string | null;
     saldo: number;
 }
 
@@ -38,17 +39,20 @@ export interface Item {
     carga_vencida: boolean;
     carga_pendente: boolean;
     proxima_carga_em: string | null;
+    foto: string | null;
 }
 
 export interface OrganizadorView {
     id: number;
     nome: string;
+    cor: string | null;
     itens_count: number;
 }
 
 export interface LugarView {
     id: number;
     nome: string;
+    cor: string | null;
     itens_count: number;
     organizadores: OrganizadorView[];
 }
@@ -56,6 +60,7 @@ export interface LugarView {
 export interface CategoriaView {
     id: number;
     nome: string;
+    cor: string | null;
     itens_count: number;
 }
 

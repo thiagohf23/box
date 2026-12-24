@@ -6,6 +6,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::models::{Ambiente, AmbientePolicy, Categoria, CategoriaPolicy, User};
+use crate::support::cor;
 
 #[laravel::input]
 #[validate(authorize(AmbientePolicy::view, route))]
@@ -15,6 +16,7 @@ pub struct NewCategoria {
         max_length(60).message("Use no máximo 60 caracteres.")
     )]
     nome: String,
+    cor: Option<String>,
 }
 
 #[laravel::input]
@@ -25,12 +27,14 @@ pub struct CategoriaChanges {
         max_length(60).message("Use no máximo 60 caracteres.")
     )]
     nome: String,
+    cor: Option<String>,
 }
 
 #[derive(Serialize)]
 pub struct CategoriaView {
     id: u64,
     nome: String,
+    cor: Option<String>,
     itens_count: u64,
 }
 
@@ -48,6 +52,7 @@ pub async fn views(ambiente_id: u64) -> laravel::Result<Vec<CategoriaView>> {
         .map(|categoria| CategoriaView {
             id: categoria.id,
             nome: categoria.nome.clone(),
+            cor: categoria.cor.clone(),
             itens_count: categoria.itens.count(),
         })
         .collect())
@@ -63,10 +68,12 @@ pub async fn index(Authenticated(user): Authenticated<User>, ambiente: Ambiente)
 
 pub async fn store(ambiente: Ambiente, Valid(input): Valid<NewCategoria>) -> laravel::Result<Redirect> {
     ensure_name_is_free(ambiente.id, &input.nome, None).await?;
+    let cor = cor::normalize(input.cor)?;
 
     create!(Categoria {
         ambiente_id: ambiente.id,
         nome: &input.nome,
+        cor: cor.as_deref(),
     })
     .await?;
 
@@ -75,10 +82,15 @@ pub async fn store(ambiente: Ambiente, Valid(input): Valid<NewCategoria>) -> lar
 
 pub async fn update(mut categoria: Categoria, Valid(input): Valid<CategoriaChanges>) -> laravel::Result<Redirect> {
     ensure_name_is_free(categoria.ambiente_id, &input.nome, Some(categoria.id)).await?;
+    let cor = cor::normalize(input.cor)?;
 
-    update!(categoria { nome: &input.nome }).await?;
+    update!(categoria {
+        nome: &input.nome,
+        cor: cor.as_deref(),
+    })
+    .await?;
 
-    Ok(Redirect::back().with("status", "Categoria renomeada."))
+    Ok(Redirect::back().with("status", "Categoria atualizada."))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, categoria: Categoria) -> laravel::Result<Redirect> {

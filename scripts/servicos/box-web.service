@@ -1,0 +1,11 @@
+[Unit]
+Description=box: servidor local
+
+[Service]
+WorkingDirectory=%h/.local/share/box
+ExecStart=%h/.local/share/box/box serve --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

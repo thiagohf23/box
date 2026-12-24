@@ -4,7 +4,8 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::models::{Ambiente, AmbientePolicy, User};
+use crate::models::{Ambiente, AmbientePolicy, Item, User};
+use crate::support::{cor, foto};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -19,6 +20,7 @@ pub struct NewAmbiente {
         max_length(40).message("Use no máximo 40 caracteres.")
     )]
     tipo: String,
+    cor: Option<String>,
 }
 
 #[laravel::input]
@@ -34,6 +36,7 @@ pub struct AmbienteChanges {
         max_length(40).message("Use no máximo 40 caracteres.")
     )]
     tipo: String,
+    cor: Option<String>,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -54,11 +57,13 @@ pub async fn store(
     Valid(input): Valid<NewAmbiente>,
 ) -> laravel::Result<Redirect> {
     ensure_name_is_free(&user, &input.nome, None).await?;
+    let cor = cor::normalize(input.cor)?;
 
     let ambiente = create!(Ambiente {
         owner_id: user.id,
         nome: &input.nome,
         tipo: &input.tipo,
+        cor: cor.as_deref(),
     })
     .await?;
 
@@ -71,10 +76,12 @@ pub async fn update(
     Valid(input): Valid<AmbienteChanges>,
 ) -> laravel::Result<Redirect> {
     ensure_name_is_free(&user, &input.nome, Some(ambiente.id)).await?;
+    let cor = cor::normalize(input.cor)?;
 
     update!(ambiente {
         nome: &input.nome,
         tipo: &input.tipo,
+        cor: cor.as_deref(),
     })
     .await?;
 
@@ -84,7 +91,13 @@ pub async fn update(
 pub async fn destroy(Authenticated(user): Authenticated<User>, ambiente: Ambiente) -> laravel::Result<Redirect> {
     user.authorize(AmbientePolicy::delete, &ambiente).await?;
 
+    let fotos = Item::query()
+        .filter(Item::ambiente_id.eq(ambiente.id))
+        .pluck(Item::foto)
+        .await?;
+
     ambiente.delete().await?;
+    foto::discard(fotos.into_iter().flatten()).await;
 
     Ok(redirect!(index).with("status", "Ambiente excluído."))
 }

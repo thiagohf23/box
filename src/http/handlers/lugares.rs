@@ -6,6 +6,7 @@ use laravel::validation::invalid;
 use serde::Serialize;
 
 use crate::models::{Ambiente, AmbientePolicy, Lugar, LugarPolicy, Organizador, User};
+use crate::support::cor;
 
 #[laravel::input]
 #[validate(authorize(AmbientePolicy::view, route))]
@@ -15,6 +16,7 @@ pub struct NewLugar {
         max_length(60).message("Use no máximo 60 caracteres.")
     )]
     nome: String,
+    cor: Option<String>,
 }
 
 #[laravel::input]
@@ -25,12 +27,14 @@ pub struct LugarChanges {
         max_length(60).message("Use no máximo 60 caracteres.")
     )]
     nome: String,
+    cor: Option<String>,
 }
 
 #[derive(Serialize)]
 pub struct LugarView {
     id: u64,
     nome: String,
+    cor: Option<String>,
     itens_count: u64,
     organizadores: Vec<OrganizadorView>,
 }
@@ -39,6 +43,7 @@ pub struct LugarView {
 pub struct OrganizadorView {
     id: u64,
     nome: String,
+    cor: Option<String>,
     itens_count: u64,
 }
 
@@ -71,6 +76,7 @@ pub async fn views(ambiente_id: u64) -> laravel::Result<Vec<LugarView>> {
         .map(|lugar| LugarView {
             id: lugar.id,
             nome: lugar.nome.clone(),
+            cor: lugar.cor.clone(),
             itens_count: lugar.itens.count(),
             organizadores: organizadores
                 .iter()
@@ -78,6 +84,7 @@ pub async fn views(ambiente_id: u64) -> laravel::Result<Vec<LugarView>> {
                 .map(|organizador| OrganizadorView {
                     id: organizador.id,
                     nome: organizador.nome.clone(),
+                    cor: organizador.cor.clone(),
                     itens_count: organizador.itens.count(),
                 })
                 .collect(),
@@ -89,10 +96,12 @@ pub async fn views(ambiente_id: u64) -> laravel::Result<Vec<LugarView>> {
 
 pub async fn store(ambiente: Ambiente, Valid(input): Valid<NewLugar>) -> laravel::Result<Redirect> {
     ensure_name_is_free(ambiente.id, &input.nome, None).await?;
+    let cor = cor::normalize(input.cor)?;
 
     create!(Lugar {
         ambiente_id: ambiente.id,
         nome: &input.nome,
+        cor: cor.as_deref(),
     })
     .await?;
 
@@ -101,10 +110,15 @@ pub async fn store(ambiente: Ambiente, Valid(input): Valid<NewLugar>) -> laravel
 
 pub async fn update(mut lugar: Lugar, Valid(input): Valid<LugarChanges>) -> laravel::Result<Redirect> {
     ensure_name_is_free(lugar.ambiente_id, &input.nome, Some(lugar.id)).await?;
+    let cor = cor::normalize(input.cor)?;
 
-    update!(lugar { nome: &input.nome }).await?;
+    update!(lugar {
+        nome: &input.nome,
+        cor: cor.as_deref(),
+    })
+    .await?;
 
-    Ok(Redirect::back().with("status", "Lugar renomeado."))
+    Ok(Redirect::back().with("status", "Lugar atualizado."))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, lugar: Lugar) -> laravel::Result<Redirect> {

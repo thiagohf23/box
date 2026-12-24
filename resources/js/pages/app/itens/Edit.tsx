@@ -30,6 +30,7 @@ export default function Edit({ ambiente, item, lugares, categorias }: Props) {
                         action={`/app/itens/${item.id}`}
                         method="put"
                         item={item}
+                        fotoUrl={item.foto}
                         lugares={lugares}
                         categorias={categorias}
                         submitLabel="Salvar"
