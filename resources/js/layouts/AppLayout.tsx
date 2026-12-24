@@ -43,11 +43,17 @@ export default function AppLayout({ title, description, ambiente, children }: Pr
 
     return (
         <div className="bg-background text-foreground min-h-svh">
+            <a
+                href="#conteudo"
+                className="bg-brand text-brand-foreground sr-only z-50 rounded-lg px-4 py-3 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            >
+                Pular para o conteúdo
+            </a>
             <header className="bg-background/95 sticky top-0 z-30 border-b backdrop-blur">
                 <div className="mx-auto flex h-14 w-full max-w-xl items-center justify-between gap-2 px-4 sm:px-6">
                     <Link
                         href="/app/ambientes"
-                        aria-label="box, trocar de Ambiente"
+                        aria-label={ambiente ? `${ambiente.nome}, trocar de Ambiente` : 'box, trocar de Ambiente'}
                         className="focus-visible:ring-ring/50 -ml-2 inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight outline-none focus-visible:ring-3"
                     >
                         <span className="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-md">
@@ -69,6 +75,7 @@ export default function AppLayout({ title, description, ambiente, children }: Pr
                 </div>
             </header>
             <main
+                id="conteudo"
                 className={cn(
                     'mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-8',
                     ambiente

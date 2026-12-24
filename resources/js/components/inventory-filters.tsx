@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import SelectField from '@/components/select-field';
 import { Button } from '@/components/ui/button';
@@ -58,17 +58,30 @@ export default function InventoryFilters({ ambienteId, filtros, lugares, categor
         activeChips.push({ label: estado.label, remove: { estado: null } });
     }
 
+    const sent = useRef(filtros.q);
+
     useEffect(() => {
-        if (q === filtros.q) {
+        if (filtros.q !== sent.current) {
+            sent.current = filtros.q;
+            setQ(filtros.q);
+        }
+    }, [filtros.q]);
+
+    useEffect(() => {
+        if (q.trim() === sent.current) {
             return;
         }
 
-        const timer = setTimeout(() => visitInventory(ambienteId, filtros, { q }), 300);
+        const timer = setTimeout(() => {
+            sent.current = q.trim();
+            visitInventory(ambienteId, filtros, { q });
+        }, 300);
 
         return () => clearTimeout(timer);
     }, [q, filtros, ambienteId]);
 
     function clear() {
+        sent.current = '';
         setQ('');
         visitInventory(ambienteId, filtros, { q: '', lugar_id: null, categoria_id: null, estado: null });
     }

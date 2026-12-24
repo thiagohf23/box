@@ -5,7 +5,7 @@ import { useState } from 'react';
 import InventoryFilters, { hasActiveFilters, visitInventory } from '@/components/inventory-filters';
 import ItemForm from '@/components/item-form';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/AppLayout';
 import { cn } from 'cn';
 import {
@@ -171,7 +171,9 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                 </div>
             ) : (
                 <>
-                    <p className="text-muted-foreground -mb-2 text-sm">{total === 1 ? '1 item' : `${total} itens`}</p>
+                    <p role="status" className="text-muted-foreground -mb-2 text-sm">
+                        {total === 1 ? '1 item' : `${total} itens`}
+                    </p>
                     <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
                         {itens.map((item) => (
                             <ItemRow key={item.id} item={item} lugares={lugares} categorias={categorias} />
@@ -210,6 +212,7 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                 <SheetContent>
                     <SheetHeader>
                         <SheetTitle>Novo item</SheetTitle>
+                        <SheetDescription>Preencha os dados do item.</SheetDescription>
                     </SheetHeader>
                     <SheetBody>
                         <ItemForm

@@ -32,7 +32,7 @@ export default function Field({ label, hint, error, id, name, 'aria-describedby'
                 </p>
             )}
             {error && (
-                <p id={errorId} className="text-destructive text-xs font-medium">
+                <p id={errorId} role="alert" className="text-destructive text-xs font-medium">
                     {error}
                 </p>
             )}
