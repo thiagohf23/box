@@ -4,6 +4,8 @@ O box roda no seu computador e abre no celular por um endereço `https://`, de q
 
 O HTTPS é necessário por dois motivos: o navegador só libera **passkey** e **câmera** em endereços seguros (ou em `localhost`), e a passkey exige um domínio, não um IP.
 
+> **Trusted Proxies (`trust_proxies`):** em [`src/app.rs`](../src/app.rs), o app configura `middleware.trust_proxies(["127.0.0.1", "::1"])` para confiar nos cabeçalhos `X-Forwarded-Proto` e `X-Forwarded-For` enviados pelo proxy local do Tailscale. Se você optar por rodar outro proxy reverso em outra máquina ou container, ajuste esse filtro conforme [docs/configuracao.md](configuracao.md#configuração-de-trusted-proxies-trust_proxies).
+
 ## Quanto custa
 
 O plano Personal do Tailscale é gratuito para uso não comercial, com até 6 usuários. Consultado em dezembro de 2026; confira em [tailscale.com/pricing](https://tailscale.com/pricing).
@@ -101,7 +103,18 @@ Itens e Ambientes ficam na lixeira por 30 dias. A limpeza roda de hora em hora. 
 
 ## Cópias de segurança
 
-Cada publicação guarda o banco em `~/.local/share/box/backups`, com as 10 cópias mais recentes. Elas ficam no mesmo disco e **não incluem as fotos**, que estão em `~/.local/share/box/storage/app/private`. Para se proteger de defeito no disco, copie a pasta `~/.local/share/box` inteira para outro lugar, com os serviços parados. Ela contém a chave do app e os seus dados: não envie para o repositório.
+Cada publicação (`npm run publicar`) salva dois tipos de cópia em `~/.local/share/box/backups`, mantendo sempre as **10 mais recentes** de cada:
+
+- **Banco SQLite (`YYYYMMDD-HHMMSS.sqlite`):** usado automaticamente para rollback imediato caso a publicação falhe após parar os serviços.
+- **Backup completo (`box-YYYYMMDD-HHMMSS.tar.gz`):** gerado pelo comando `./box box:backup`, contendo um snapshot consistente (`VACUUM INTO`) do `database.sqlite` **mais todos os arquivos privados** (fotos, miniaturas e documentos PDF de `storage/app/private`).
+
+Você também pode gerar um pacote completo manualmente a qualquer momento:
+
+```bash
+cd ~/.local/share/box && ./box box:backup --destino ~/.local/share/box/backups --manter 10
+```
+
+Essas cópias ficam no mesmo disco. Para se proteger de defeito no disco, copie os arquivos `.tar.gz` (e o `.env`, que contém a `APP_KEY`) para outro dispositivo ou mídia externa — nunca envie para o repositório Git.
 
 Para restaurar uma cópia do banco:
 

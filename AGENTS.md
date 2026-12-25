@@ -16,6 +16,21 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
+## First-Time Setup
+
+Follow these steps when someone asks you to install or run the project after cloning it.
+
+1. Check the prerequisites: Rust `1.99+`, Node.js `22.18+`, `24.11+` or `26+`, and a C compiler. Ask before installing anything on the system.
+2. Run `npm install`.
+3. If `.env` does not exist, run `cp .env.example .env` and then `cargo run -- key:generate`. Keep an existing `.env` and its `APP_KEY`: replacing the key makes encrypted data, such as 2FA secrets, unreadable.
+4. Ask the person to fill in `SEED_USER_NAME`, `SEED_USER_EMAIL` and `SEED_USER_PASSWORD` (8+ characters) in `.env` themselves. Do not ask for the password in the chat, and do not print `.env`.
+5. Run `cargo run -- migrate` and then `cargo run -- db:seed`. If the e-mail or password is missing or too short, the seeder only logs a `WARN` and still reports success, so check the output. Seeding again does not change the password of an existing user.
+6. Run `npm run dev` in the background, wait for `http://localhost:8001/up` to answer 200, and send the person to `http://localhost:8001/login`.
+
+The first Rust build compiles every dependency, so use a long command timeout. If port 8001 is taken, change `SERVER_PORT` and `APP_URL` together.
+
+`npm run publicar` replaces the app installed on this machine. Run it only when asked, and follow `docs/servidor-local.md`.
+
 ## Commands
 
 - Run tests: `cargo test` (filter by name, e.g. `cargo test posts`)
