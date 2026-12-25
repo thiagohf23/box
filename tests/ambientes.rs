@@ -139,7 +139,7 @@ async fn members_cannot_edit_or_delete_an_ambiente(app: Application) -> laravel:
 }
 
 #[laravel::test]
-async fn the_owner_renames_and_deletes_an_ambiente(app: Application) -> laravel::Result<()> {
+async fn the_owner_renames_and_permanently_deletes_an_ambiente(app: Application) -> laravel::Result<()> {
     let ana = user("ana@example.com").await?;
     let casa = ambiente_of(&ana, "Casa").await?;
     let url = format!("/app/ambientes/{}", casa.id);
@@ -155,7 +155,18 @@ async fn the_owner_renames_and_deletes_an_ambiente(app: Application) -> laravel:
         .assert_ok()
         .assert_see("Apartamento");
 
-    app.delete(&url).acting_as(&ana).await.assert_redirect();
+    app.delete(&url)
+        .acting_as(&ana)
+        .await
+        .assert_redirect_to("/app/ambientes");
+    app.assert_model_exists(&casa).await;
+    let excluido_em = Ambiente::find_or_fail(casa.id).await?.deleted_at.unwrap();
+    app.delete(format!("/app/ambientes-excluidos/{}", casa.id))
+        .acting_as(&ana)
+        .from("/app/ambientes")
+        .form([("excluido_em", excluido_em.to_string())])
+        .await
+        .assert_redirect_back();
     app.assert_database_empty("ambientes").await;
 
     Ok(())

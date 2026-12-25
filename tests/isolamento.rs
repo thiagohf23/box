@@ -29,7 +29,7 @@ async fn lugar_in(ambiente: &Ambiente, nome: &str) -> laravel::Result<Lugar> {
 }
 
 #[laravel::test]
-async fn deleting_an_ambiente_removes_everything_inside_it(app: Application) -> laravel::Result<()> {
+async fn permanently_deleting_an_ambiente_removes_everything_inside_it(app: Application) -> laravel::Result<()> {
     let ana = user("ana@example.com").await?;
     let bia = user("bia@example.com").await?;
     let casa = ambiente_of(&ana, "Casa").await?;
@@ -60,6 +60,13 @@ async fn deleting_an_ambiente_removes_everything_inside_it(app: Application) -> 
         .acting_as(&ana)
         .await
         .assert_redirect();
+    let excluido_em = Ambiente::find_or_fail(casa.id).await?.deleted_at.unwrap();
+    app.delete(format!("/app/ambientes-excluidos/{}", casa.id))
+        .acting_as(&ana)
+        .from("/app/ambientes")
+        .form([("excluido_em", excluido_em.to_string())])
+        .await
+        .assert_redirect_back();
 
     for table in [
         "ambientes",
@@ -134,6 +141,11 @@ async fn an_inactive_member_gets_not_found_everywhere_in_the_ambiente(app: Appli
         .assert_status(404);
     app.delete(format!("/app/itens/{}", furadeira.id))
         .acting_as(&bia)
+        .await
+        .assert_status(404);
+    app.delete(format!("/app/itens/{}", furadeira.id))
+        .acting_as(&bia)
+        .form([("quantidade", "1"), ("motivo", "usei")])
         .await
         .assert_status(404);
 

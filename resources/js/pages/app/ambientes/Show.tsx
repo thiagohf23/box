@@ -63,7 +63,7 @@ export default function Show({ ambiente, is_owner }: Props) {
                         <Form
                             action={url}
                             method="delete"
-                            onBefore={() => window.confirm('Excluir este Ambiente? Tudo dentro dele será apagado.')}
+                            onBefore={() => window.confirm('Excluir este Ambiente? Ele fica na lixeira por 30 dias.')}
                         >
                             {({ processing }) => (
                                 <Button

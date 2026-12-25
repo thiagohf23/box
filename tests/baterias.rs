@@ -165,3 +165,46 @@ async fn using_the_item_before_the_deadline_postpones_the_alert(app: Application
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_overdue_item_in_the_trash_sends_no_alert(app: Application) -> laravel::Result<()> {
+    let ana = user("ana@example.com").await?;
+    let casa = ambiente_of(&ana).await?;
+    let item = notebook_in(&casa, 30).await?;
+    let notifications = notification::fake();
+
+    app.travel(31.days());
+    app.delete(format!("/app/itens/{}", item.id))
+        .acting_as(&ana)
+        .form([("quantidade", "1"), ("motivo", "nao_funciona")])
+        .await
+        .assert_redirect();
+
+    app.job(VerificarBaterias).await.assert_succeeded();
+
+    assert_eq!(Item::find_or_fail(item.id).await?.ultimo_alerta_em, None);
+    notifications.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_overdue_item_in_a_trashed_ambiente_sends_no_alert(app: Application) -> laravel::Result<()> {
+    let ana = user("ana@example.com").await?;
+    let casa = ambiente_of(&ana).await?;
+    let item = notebook_in(&casa, 30).await?;
+    let notifications = notification::fake();
+
+    app.travel(31.days());
+    app.delete(format!("/app/ambientes/{}", casa.id))
+        .acting_as(&ana)
+        .await
+        .assert_redirect_to("/app/ambientes");
+
+    app.job(VerificarBaterias).await.assert_succeeded();
+
+    assert_eq!(Item::find_or_fail(item.id).await?.ultimo_alerta_em, None);
+    notifications.assert_nothing_sent();
+
+    Ok(())
+}

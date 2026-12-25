@@ -12,6 +12,33 @@ export interface Ambiente {
     saldo: number;
 }
 
+export interface AmbienteExcluido {
+    id: number;
+    nome: string;
+    cor: string | null;
+    excluido_em: string;
+    dias_restantes: number;
+}
+
+export type MotivoExclusao = 'usei' | 'quebrou' | 'nao_funciona' | 'cadastro_errado';
+
+export const MOTIVOS: { value: MotivoExclusao; label: string }[] = [
+    { value: 'usei', label: 'Usei' },
+    { value: 'quebrou', label: 'Quebrou' },
+    { value: 'nao_funciona', label: 'Não funciona mais' },
+    { value: 'cadastro_errado', label: 'Cadastrei errado' },
+];
+
+export interface ExclusaoView {
+    id: number;
+    nome: string;
+    foto: string | null;
+    quantidade: number;
+    motivo: MotivoExclusao;
+    excluido_em: string;
+    dias_restantes: number;
+}
+
 export type Estado = 'otimo' | 'bom' | 'regular' | 'ruim' | 'inutilizavel';
 
 export const ESTADOS: { value: Estado; label: string }[] = [

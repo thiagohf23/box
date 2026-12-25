@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BatteryCharging, BatteryWarning, MapPin, Package, Plus } from 'lucide-react';
+import { BatteryCharging, BatteryWarning, MapPin, Package, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import ColorDot from '@/components/color-dot';
@@ -180,7 +180,10 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
         <AppLayout title="Inventário" ambiente={ambiente}>
             <Head title={`Inventário · ${ambiente.nome}`} />
             {status && (
-                <p role="status" className="bg-ok/10 text-foreground rounded-lg px-3 py-2 text-sm font-medium">
+                <p
+                    role="status"
+                    className="bg-ok/10 text-foreground rounded-lg px-3 py-2 text-sm font-medium wrap-anywhere"
+                >
                     {status}
                 </p>
             )}
@@ -193,9 +196,22 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                     total={total}
                 />
             )}
-            {total === 0 ? (
-                <div className="flex flex-col items-start gap-3 py-6">
+            <div className="-mb-2 flex items-center justify-between gap-2">
+                {total === 0 ? (
                     <p className="text-lg font-medium">{filtered ? 'Nenhum item encontrado' : 'Inventário vazio'}</p>
+                ) : (
+                    <p role="status" className="text-muted-foreground text-sm">
+                        {total === 1 ? '1 item' : `${total} itens`}
+                    </p>
+                )}
+                <Button asChild variant="ghost" className="min-h-11">
+                    <Link href={`/app/ambientes/${ambiente.id}/lixeira`}>
+                        <Trash2 aria-hidden="true" /> Lixeira
+                    </Link>
+                </Button>
+            </div>
+            {total === 0 ? (
+                <div className="flex flex-col items-start gap-3 pb-6">
                     <p className="text-muted-foreground text-sm">
                         {filtered
                             ? 'Tente outra busca ou limpe os filtros.'
@@ -209,9 +225,6 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                 </div>
             ) : (
                 <>
-                    <p role="status" className="text-muted-foreground -mb-2 text-sm">
-                        {total === 1 ? '1 item' : `${total} itens`}
-                    </p>
                     <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
                         {itens.map((item) => (
                             <ItemRow key={item.id} item={item} lugares={lugares} categorias={categorias} />

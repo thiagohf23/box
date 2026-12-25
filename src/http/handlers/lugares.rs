@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::models::{Ambiente, AmbientePolicy, Lugar, LugarPolicy, Organizador, User};
+use crate::models::{Ambiente, AmbientePolicy, Item, Lugar, LugarPolicy, Organizador, User};
 use crate::support::cor;
 
 #[laravel::input]
@@ -58,14 +58,14 @@ pub async fn index(Authenticated(user): Authenticated<User>, ambiente: Ambiente)
 pub async fn views(ambiente_id: u64) -> laravel::Result<Vec<LugarView>> {
     let lugares = Lugar::query()
         .filter(Lugar::ambiente_id.eq(ambiente_id))
-        .with_count(Lugar::itens)
+        .with_count_where(Lugar::itens, Item::no_inventario())
         .order_by(Lugar::nome.asc())
         .order_by(Lugar::id.asc())
         .get()
         .await?;
     let organizadores = Organizador::query()
         .filter(Organizador::ambiente_id.eq(ambiente_id))
-        .with_count(Organizador::itens)
+        .with_count_where(Organizador::itens, Item::no_inventario())
         .order_by(Organizador::nome.asc())
         .order_by(Organizador::id.asc())
         .get()

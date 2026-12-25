@@ -3,8 +3,9 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    ambientes, categorias, home, item_cargas, item_fotos, item_usos, itens, lugares, organizadores, other_sessions,
-    passkey_options, passkey_session_options, passkey_sessions, passkeys, passwords, profile, sessions, two_factor,
+    ambiente_restauracoes, ambientes, ambientes_excluidos, categorias, home, item_cargas, item_exclusoes, item_fotos,
+    item_restauracoes, item_usos, itens, lixeiras, lugares, organizadores, other_sessions, passkey_options,
+    passkey_session_options, passkey_sessions, passkeys, passwords, profile, sessions, two_factor,
     two_factor_challenges, welcome,
 };
 
@@ -30,8 +31,12 @@ pub fn routes(route: &mut Router) {
         route.get("/app/ambientes/{ambiente}", ambientes::show);
         route.put("/app/ambientes/{ambiente}", ambientes::update);
         route.delete("/app/ambientes/{ambiente}", ambientes::destroy);
+        route.post("/app/ambientes/{ambiente}/restauracao", ambiente_restauracoes::store);
+        route.delete("/app/ambientes-excluidos/{ambiente}", ambientes_excluidos::destroy);
         route.get("/app/ambientes/{ambiente}/itens", itens::index);
         route.post("/app/ambientes/{ambiente}/itens", itens::store);
+        route.get("/app/ambientes/{ambiente}/lixeira", lixeiras::show);
+        route.delete("/app/ambientes/{ambiente}/lixeira", lixeiras::destroy);
         route.get("/app/ambientes/{ambiente}/lugares", lugares::index);
         route.post("/app/ambientes/{ambiente}/lugares", lugares::store);
         route.put("/app/lugares/{lugar}", lugares::update);
@@ -49,6 +54,8 @@ pub fn routes(route: &mut Router) {
         route.get("/app/itens/{item}/foto", item_fotos::show);
         route.post("/app/itens/{item}/carga", item_cargas::store);
         route.post("/app/itens/{item}/uso", item_usos::store);
+        route.post("/app/exclusoes/{item_exclusao}/restauracao", item_restauracoes::store);
+        route.delete("/app/exclusoes/{item_exclusao}", item_exclusoes::destroy);
         route.get("/app/perfil", profile::show);
         route.put("/app/perfil", profile::update);
         // Both ask for the current password, so a stolen session could guess it...

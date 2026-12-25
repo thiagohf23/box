@@ -1,8 +1,8 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ChevronLeft } from 'lucide-react';
 
+import DeleteItem from '@/components/delete-item';
 import ItemForm from '@/components/item-form';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
 import type { Ambiente, CategoriaView, Item, LugarView } from '@/types';
@@ -35,23 +35,7 @@ export default function Edit({ ambiente, item, lugares, categorias }: Props) {
                         categorias={categorias}
                         submitLabel="Salvar"
                     />
-                    <Form
-                        action={`/app/itens/${item.id}`}
-                        method="delete"
-                        onBefore={() => window.confirm('Excluir este item?')}
-                    >
-                        {({ processing }) => (
-                            <Button
-                                type="submit"
-                                variant="destructive"
-                                size="lg"
-                                disabled={processing}
-                                className="w-full"
-                            >
-                                Excluir item
-                            </Button>
-                        )}
-                    </Form>
+                    <DeleteItem item={item} />
                 </CardContent>
             </Card>
         </AppLayout>

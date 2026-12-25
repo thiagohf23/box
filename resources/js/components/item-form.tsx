@@ -111,6 +111,7 @@ export default function ItemForm({
             >
                 {({ errors, processing }) => (
                     <>
+                        {item && <input type="hidden" name="quantidade_original" value={item.quantidade} />}
                         <div className="flex flex-col gap-2" role="group" aria-labelledby="item-foto-label">
                             <span id="item-foto-label" className="text-sm font-medium">
                                 Foto

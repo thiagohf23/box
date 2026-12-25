@@ -1,0 +1,11 @@
+[Unit]
+Description=box: tarefas agendadas
+
+[Service]
+WorkingDirectory=%h/.local/share/box
+ExecStart=%h/.local/share/box/box schedule:work
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

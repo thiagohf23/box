@@ -1,4 +1,5 @@
 use laravel::auth::Authenticated;
+use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
@@ -9,7 +10,10 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::http::handlers::{categorias, item_fotos, lugares};
-use crate::models::{Ambiente, AmbientePolicy, Categoria, Estado, Item, ItemPolicy, Lugar, Organizador, User};
+use crate::models::{
+    Ambiente, AmbientePolicy, Categoria, Estado, Item, ItemExclusao, ItemPolicy, Lugar, MotivoExclusao, Organizador,
+    User,
+};
 use crate::support::foto;
 
 #[laravel::input]
@@ -58,6 +62,7 @@ pub struct ItemChanges {
     remover_foto: bool,
     #[validate(min_value(1).message("A quantidade mínima é 1."))]
     quantidade: i64,
+    quantidade_original: Option<i64>,
     estado: Estado,
     #[serde(default)]
     usa_bateria: bool,
@@ -66,6 +71,20 @@ pub struct ItemChanges {
         max_value(365).message("Use no máximo 365 dias.")
     )]
     intervalo_carga_dias: Option<i64>,
+}
+
+#[laravel::input]
+#[validate(authorize(ItemPolicy::delete, route))]
+pub struct ExcluirItem {
+    #[validate(
+        required.message("Informe a quantidade."),
+        min_value(1).message("A quantidade mínima é 1."),
+        invalid = "Informe uma quantidade inteira.",
+    )]
+    quantidade: i64,
+    quantidade_original: Option<i64>,
+    #[validate(required.message("Escolha um motivo."), invalid = "Escolha um motivo válido.")]
+    motivo: MotivoExclusao,
 }
 
 #[laravel::query]
@@ -93,21 +112,22 @@ struct ItemView {
 
 impl ItemView {
     fn new(item: Item) -> laravel::Result<Self> {
-        // The path changes with every new photo, so `v` keeps browsers from showing the cached old one...
-        let foto = item
-            .foto
-            .as_deref()
-            .map(|path| route!(item_fotos::show, item = item.id, v = path))
-            .transpose()?;
-
         Ok(Self {
             carga_vencida: item.carga_vencida(),
             carga_pendente: item.carga_pendente(),
             proxima_carga_em: item.proxima_carga_em(),
-            foto,
+            foto: foto_url(&item)?,
             item,
         })
     }
+}
+
+pub(super) fn foto_url(item: &Item) -> laravel::Result<Option<String>> {
+    // The path changes with every new photo, so `v` keeps browsers from showing the cached old one...
+    item.foto
+        .as_deref()
+        .map(|path| route!(item_fotos::show, item = item.id, v = path))
+        .transpose()
 }
 
 pub async fn index(
@@ -117,7 +137,7 @@ pub async fn index(
 ) -> laravel::Result<Page> {
     user.authorize(AmbientePolicy::view, &ambiente).await?;
 
-    let mut query = Item::query().filter(Item::ambiente_id.eq(ambiente.id));
+    let mut query = Item::query().filter(Item::ambiente_id.eq(ambiente.id) & Item::no_inventario());
     let busca = filtros.q.trim();
 
     if !busca.is_empty() {
@@ -214,53 +234,107 @@ pub async fn edit(Authenticated(user): Authenticated<User>, item: Item) -> larav
     ))
 }
 
-pub async fn update(mut item: Item, Valid(input): Valid<ItemChanges>) -> laravel::Result<Redirect> {
+pub async fn update(item: Item, Valid(input): Valid<ItemChanges>) -> laravel::Result<Redirect> {
     let intervalo = battery_interval(input.usa_bateria, input.intervalo_carga_dias)?;
     let (lugar_id, organizador_id) = place(item.ambiente_id, input.lugar_id, input.organizador_id).await?;
     let categoria_id = category(item.ambiente_id, input.categoria_id).await?;
-    let foto_anterior = item.foto.clone();
     let foto_nova = store_foto(input.foto.as_ref()).await?;
-    let foto = match &foto_nova {
-        Some(nova) => Some(nova.clone()),
-        None if input.remover_foto => None,
-        None => foto_anterior.clone(),
-    };
+    let salvo = db::transaction(async |_| {
+        let mut item = Item::query()
+            .filter(Item::no_inventario())
+            .find_or_fail(item.id)
+            .await?;
+        let quantidade = if input.quantidade_original == Some(input.quantidade) {
+            item.quantidade
+        } else {
+            conferir_quantidade(input.quantidade_original, item.quantidade)?;
+            input.quantidade
+        };
+        let foto_anterior = item.foto.clone();
+        let foto = match foto_nova.as_deref() {
+            Some(nova) => Some(nova),
+            None if input.remover_foto => None,
+            None => foto_anterior.as_deref(),
+        };
 
-    let salvo = update!(item {
-        lugar_id: lugar_id,
-        organizador_id: organizador_id,
-        categoria_id: categoria_id,
-        nome: &input.nome,
-        observacoes: input.observacoes.as_deref(),
-        foto: foto.as_deref(),
-        quantidade: input.quantidade,
-        estado: input.estado,
-        usa_bateria: input.usa_bateria,
-        intervalo_carga_dias: intervalo,
+        update!(item {
+            lugar_id: lugar_id,
+            organizador_id: organizador_id,
+            categoria_id: categoria_id,
+            nome: &input.nome,
+            observacoes: input.observacoes.as_deref(),
+            foto: foto,
+            quantidade: quantidade,
+            estado: input.estado,
+            usa_bateria: input.usa_bateria,
+            intervalo_carga_dias: intervalo,
+        })
+        .await?;
+
+        Ok(if item.foto != foto_anterior {
+            foto_anterior
+        } else {
+            None
+        })
     })
     .await;
 
-    if let Err(error) = salvo {
-        foto::discard(foto_nova).await;
-        return Err(error);
-    }
-
-    if foto != foto_anterior {
-        foto::discard(foto_anterior).await;
-    }
+    let foto_removida = match salvo {
+        Ok(foto_removida) => foto_removida,
+        Err(error) => {
+            foto::discard(foto_nova).await;
+            return Err(error);
+        }
+    };
+    foto::discard(foto_removida).await;
 
     Ok(redirect!(index, &item.ambiente().await?).with("status", "Item atualizado."))
 }
 
-pub async fn destroy(Authenticated(user): Authenticated<User>, item: Item) -> laravel::Result<Redirect> {
-    user.authorize(ItemPolicy::delete, &item).await?;
-    let ambiente = item.ambiente().await?;
-    let foto = item.foto.clone();
+pub async fn destroy(item: Item, Valid(input): Valid<ExcluirItem>) -> laravel::Result<Redirect> {
+    let item = db::transaction(async |_| {
+        let mut item = Item::query()
+            .filter(Item::no_inventario())
+            .find_or_fail(item.id)
+            .await?;
+        if input.quantidade > item.quantidade {
+            invalid!(quantidade => format!("Só há {} no inventário.", item.quantidade));
+        }
+        conferir_quantidade(input.quantidade_original, item.quantidade)?;
 
-    item.delete().await?;
-    foto::discard(foto).await;
+        create!(ItemExclusao {
+            item_id: item.id,
+            quantidade: input.quantidade,
+            motivo: input.motivo,
+        })
+        .await?;
 
-    Ok(redirect!(index, &ambiente).with("status", "Item excluído."))
+        let quantidade = item.quantidade - input.quantidade;
+        let deleted_at = (quantidade == 0).then(|| laravel::now().timestamp());
+        update!(item {
+            quantidade: quantidade,
+            deleted_at: deleted_at
+        })
+        .await?;
+        Ok(item)
+    })
+    .await?;
+
+    let status = if input.quantidade == 1 {
+        format!("{} foi para a lixeira.", item.nome)
+    } else {
+        format!("{} de {} foram para a lixeira.", input.quantidade, item.nome)
+    };
+
+    Ok(redirect!(index, ambiente = item.ambiente_id).with("status", status))
+}
+
+fn conferir_quantidade(original: Option<i64>, atual: i64) -> laravel::Result<()> {
+    if original.is_some_and(|original| original != atual) {
+        invalid!(quantidade => format!("A quantidade mudou: agora há {atual}. Confira e tente de novo."));
+    }
+
+    Ok(())
 }
 
 async fn store_foto(foto: Option<&UploadedFile>) -> laravel::Result<Option<String>> {

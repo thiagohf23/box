@@ -1,10 +1,15 @@
+pub mod ambiente_restauracoes;
 pub mod ambientes;
+pub mod ambientes_excluidos;
 pub mod categorias;
 pub mod home;
 pub mod item_cargas;
+pub mod item_exclusoes;
 pub mod item_fotos;
+pub mod item_restauracoes;
 pub mod item_usos;
 pub mod itens;
+pub mod lixeiras;
 pub mod lugares;
 pub mod organizadores;
 pub mod other_sessions;

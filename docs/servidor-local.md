@@ -16,7 +16,7 @@ O plano Personal do Tailscale é gratuito para uso não comercial, com até 6 us
 | Endereço | `https://box.<sua-rede>.ts.net` | `http://localhost:8001` |
 | Porta | 8000 | 8001 |
 | Banco e fotos | próprios | próprios |
-| Como roda | serviços `box-web` e `box-fila` | `npm run dev` |
+| Como roda | serviços `box-web`, `box-fila` e `box-agenda` | `npm run dev` |
 
 Mudar o código não altera o app em uso. A mudança só chega lá com `npm run publicar`.
 
@@ -86,14 +86,18 @@ O comando roda os testes, compila, guarda uma cópia do banco, aplica as migrati
 ## Dia a dia
 
 ```bash
-systemctl --user status box-web box-fila     # está rodando?
-journalctl --user -u box-web -f              # logs
-systemctl --user restart box-web box-fila    # reiniciar
-systemctl --user stop box-web box-fila       # parar
-tailscale serve status                       # HTTPS ligado?
+systemctl --user status box-web box-fila box-agenda      # está rodando?
+journalctl --user -u box-web -u box-fila -u box-agenda -f # logs
+systemctl --user restart box-web box-fila box-agenda     # reiniciar
+systemctl --user stop box-web box-fila box-agenda        # parar
+tailscale serve status                                  # HTTPS ligado?
 ```
 
 O app só responde com o computador ligado e acordado.
+
+## Lixeira
+
+Itens e Ambientes ficam na lixeira por 30 dias. A limpeza roda de hora em hora. Se o computador estiver desligado, a limpeza espera até a próxima execução com ele ligado. Quando um item é apagado de vez, sua foto também é removida. Uma cópia do banco pode conter itens já apagados.
 
 ## Cópias de segurança
 
@@ -102,14 +106,14 @@ Cada publicação guarda o banco em `~/.local/share/box/backups`, com as 10 cóp
 Para restaurar uma cópia do banco:
 
 ```bash
-systemctl --user stop box-web box-fila
+systemctl --user stop box-web box-fila box-agenda
 cd ~/.local/share/box/storage/app
 rm -f database.sqlite-wal database.sqlite-shm
 cp ../../backups/<arquivo>.sqlite database.sqlite
-systemctl --user start box-web box-fila
+systemctl --user start box-web box-fila box-agenda
 ```
 
 ## Limitações
 
-- O alerta de carga atrasada ainda não é enviado: falta configurar um e-mail (`MAIL_MAILER`) e rodar o `schedule:work`.
+- A verificação de carga atrasada roda todos os dias às 8h (horário de Brasília), com o computador ligado. Os alertas ficam no log até você configurar o envio de e-mail (`MAIL_MAILER`).
 - A passkey é ligada ao domínio. Ao mudar de endereço, por exemplo para a nuvem, entre com a senha e cadastre outra.

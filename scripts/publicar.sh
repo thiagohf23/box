@@ -10,7 +10,7 @@ backup="$destino/backups/$(date +%Y%m%d-%H%M%S).sqlite"
 nova="$destino/.nova"
 anterior="$destino/.anterior"
 partes=(box public resources)
-servicos=(box-web box-fila)
+servicos=(box-web box-fila box-agenda)
 
 if [[ ! -f "$destino/.env" ]]; then
     echo "Falta $destino/.env. Siga a primeira instalação em docs/servidor-local.md." >&2
