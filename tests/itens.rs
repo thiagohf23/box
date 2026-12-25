@@ -182,9 +182,13 @@ async fn active_members_manage_items(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     app.delete(format!("/app/itens/{}", item.id))
         .acting_as(&bia)
+        .form([("quantidade", "1"), ("motivo", "usei")])
         .await
         .assert_redirect();
-    app.assert_database_empty("itens").await;
+    let excluido = Item::find_or_fail(item.id).await?;
+    assert_eq!(excluido.quantidade, 0);
+    assert!(excluido.deleted_at.is_some());
+    app.assert_database_count("item_exclusoes", 1).await;
 
     Ok(())
 }

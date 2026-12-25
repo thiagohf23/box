@@ -1,4 +1,4 @@
-use app::models::{Ambiente, AmbienteMembro, Item, StatusMembro, User};
+use app::models::{Ambiente, AmbienteMembro, Item, ItemExclusao, StatusMembro, User};
 use laravel::db;
 use laravel::http::client::Attachment;
 use laravel::model::{create, update};
@@ -197,7 +197,7 @@ async fn a_photo_can_be_removed_from_the_item(app: Application) -> laravel::Resu
 }
 
 #[laravel::test]
-async fn deleting_an_item_removes_its_photo(app: Application) -> laravel::Result<()> {
+async fn permanently_deleting_an_item_removes_its_photo(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let ana = user("ana@example.com").await?;
     let casa = ambiente_of(&ana).await?;
@@ -214,6 +214,15 @@ async fn deleting_an_item_removes_its_photo(app: Application) -> laravel::Result
 
     app.delete(format!("/app/itens/{}", item.id))
         .acting_as(&ana)
+        .form([("quantidade", "1"), ("motivo", "usei")])
+        .await
+        .assert_redirect();
+    disk.assert_exists(&foto).await;
+
+    let exclusao = ItemExclusao::query().first_or_fail().await?;
+    app.delete(format!("/app/exclusoes/{}", exclusao.id))
+        .acting_as(&ana)
+        .from(&format!("/app/ambientes/{}/lixeira", casa.id))
         .await
         .assert_redirect();
 
@@ -290,7 +299,7 @@ async fn an_item_without_a_photo_has_no_photo_page(app: Application) -> laravel:
 }
 
 #[laravel::test]
-async fn deleting_an_ambiente_removes_only_its_photos(app: Application) -> laravel::Result<()> {
+async fn permanently_deleting_an_ambiente_removes_only_its_photos(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let ana = user("ana@example.com").await?;
     let casa = ambiente_of(&ana).await?;
@@ -314,6 +323,15 @@ async fn deleting_an_ambiente_removes_only_its_photos(app: Application) -> larav
         .acting_as(&ana)
         .await
         .assert_redirect();
+
+    disk.assert_exists("itens/casa.png").await;
+    let excluido_em = Ambiente::find_or_fail(casa.id).await?.deleted_at.unwrap();
+    app.delete(format!("/app/ambientes-excluidos/{}", casa.id))
+        .acting_as(&ana)
+        .from("/app/ambientes")
+        .form([("excluido_em", excluido_em.to_string())])
+        .await
+        .assert_redirect_back();
 
     disk.assert_missing("itens/casa.png").await;
     disk.assert_exists("itens/obra.png").await;
@@ -363,6 +381,44 @@ async fn a_failed_edit_keeps_only_the_current_photo(app: Application) -> laravel
         stored_photos().await?,
         [item.foto.expect("the item should have a photo")]
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn changing_quantity_in_a_stale_edit_keeps_the_existing_item_and_photo(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("local")?;
+    let ana = user("ana@example.com").await?;
+    let casa = ambiente_of(&ana).await?;
+    let mut item = item_with_photo(&app, &ana, &casa).await?;
+    update!(item { quantidade: 10 }).await?;
+    let url = format!("/app/itens/{}", item.id);
+    let edit = format!("{url}/editar");
+    app.delete(&url)
+        .acting_as(&ana)
+        .form([("quantidade", "3"), ("motivo", "usei")])
+        .await
+        .assert_redirect();
+
+    app.put(&url)
+        .acting_as(&ana)
+        .from(&edit)
+        .attach("foto", Attachment::fake_image("nova.png", 64, 48))
+        .form([
+            ("nome", "Outro nome"),
+            ("estado", "bom"),
+            ("quantidade", "12"),
+            ("quantidade_original", "10"),
+        ])
+        .await
+        .assert_redirect_back_with_errors(&["quantidade"])
+        .assert_invalid_messages(&[("quantidade", "A quantidade mudou: agora há 7. Confira e tente de novo.")]);
+
+    let salvo = Item::find_or_fail(item.id).await?;
+    assert_eq!(salvo.nome, item.nome);
+    assert_eq!(salvo.quantidade, 7);
+    assert_eq!(salvo.foto, item.foto);
+    assert_eq!(stored_photos().await?, [item.foto.expect("o item deveria ter foto")]);
 
     Ok(())
 }

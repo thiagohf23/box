@@ -30,7 +30,7 @@ function tabsFor(ambiente: { id: number }, path: string): Tab[] {
             href: `${base}/itens`,
             label: 'Inventário',
             icon: Package,
-            active: path.startsWith(`${base}/itens`) || path.startsWith('/app/itens'),
+            active: path.startsWith(`${base}/itens`) || path.startsWith('/app/itens') || path === `${base}/lixeira`,
         },
         { href: `${base}/lugares`, label: 'Lugares', icon: MapPin, active: path.startsWith(`${base}/lugares`) },
         { href: `${base}/categorias`, label: 'Categorias', icon: Tags, active: path.startsWith(`${base}/categorias`) },
@@ -98,7 +98,7 @@ export default function AppLayout({ title, description, ambiente, children }: Pr
                 )}
             >
                 <div className="flex flex-col gap-1">
-                    <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere text-balance">{title}</h1>
                     {description && <p className="text-muted-foreground text-sm">{description}</p>}
                 </div>
                 {children}

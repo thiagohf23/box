@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 use serde::Serialize;
 
-use crate::models::{Ambiente, AmbientePolicy, Categoria, CategoriaPolicy, User};
+use crate::models::{Ambiente, AmbientePolicy, Categoria, CategoriaPolicy, Item, User};
 use crate::support::cor;
 
 #[laravel::input]
@@ -41,7 +41,7 @@ pub struct CategoriaView {
 pub async fn views(ambiente_id: u64) -> laravel::Result<Vec<CategoriaView>> {
     let categorias = Categoria::query()
         .filter(Categoria::ambiente_id.eq(ambiente_id))
-        .with_count(Categoria::itens)
+        .with_count_where(Categoria::itens, Item::no_inventario())
         .order_by(Categoria::nome.asc())
         .order_by(Categoria::id.asc())
         .get()

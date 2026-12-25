@@ -1,11 +1,23 @@
 use laravel::auth::Authenticated;
+use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::invalid;
+use serde::Serialize;
 
-use crate::models::{Ambiente, AmbientePolicy, Item, User};
-use crate::support::{cor, foto};
+use crate::models::{Ambiente, AmbientePolicy, User};
+use crate::support::{cor, lixeira};
+
+#[derive(Serialize)]
+struct AmbienteExcluido {
+    id: u64,
+    nome: String,
+    cor: Option<String>,
+    excluido_em: Timestamp,
+    dias_restantes: i64,
+}
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -41,8 +53,26 @@ pub struct AmbienteChanges {
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let ambientes = Ambiente::accessible_to(&user).await?;
+    let excluidos: Vec<_> = Ambiente::query()
+        .filter(Ambiente::owner_id.eq(user.id) & Ambiente::deleted_at.is_not_null())
+        .order_by(Ambiente::deleted_at.desc())
+        .order_by(Ambiente::id.desc())
+        .get()
+        .await?
+        .into_iter()
+        .filter_map(|ambiente| {
+            let excluido_em = ambiente.deleted_at?;
+            Some(AmbienteExcluido {
+                id: ambiente.id,
+                nome: ambiente.nome,
+                cor: ambiente.cor,
+                excluido_em,
+                dias_restantes: lixeira::dias_restantes(excluido_em),
+            })
+        })
+        .collect();
 
-    Ok(inertia::render("app/ambientes/Index", props! { ambientes }))
+    Ok(inertia::render("app/ambientes/Index", props! { ambientes, excluidos }))
 }
 
 pub async fn show(Authenticated(user): Authenticated<User>, ambiente: Ambiente) -> laravel::Result<Page> {
@@ -56,14 +86,17 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(input): Valid<NewAmbiente>,
 ) -> laravel::Result<Redirect> {
-    ensure_name_is_free(&user, &input.nome, None).await?;
-    let cor = cor::normalize(input.cor)?;
+    let ambiente = db::transaction(async |_| {
+        ensure_name_is_free(&user, &input.nome, None).await?;
+        let cor = cor::normalize(input.cor)?;
 
-    let ambiente = create!(Ambiente {
-        owner_id: user.id,
-        nome: &input.nome,
-        tipo: &input.tipo,
-        cor: cor.as_deref(),
+        create!(Ambiente {
+            owner_id: user.id,
+            nome: &input.nome,
+            tipo: &input.tipo,
+            cor: cor.as_deref(),
+        })
+        .await
     })
     .await?;
 
@@ -72,16 +105,22 @@ pub async fn store(
 
 pub async fn update(
     Authenticated(user): Authenticated<User>,
-    mut ambiente: Ambiente,
+    ambiente: Ambiente,
     Valid(input): Valid<AmbienteChanges>,
 ) -> laravel::Result<Redirect> {
-    ensure_name_is_free(&user, &input.nome, Some(ambiente.id)).await?;
-    let cor = cor::normalize(input.cor)?;
+    db::transaction(async |_| {
+        let mut ambiente = Ambiente::find_or_fail(ambiente.id).await?;
+        user.authorize(AmbientePolicy::update, &ambiente).await?;
+        ensure_name_is_free(&user, &input.nome, Some(ambiente.id)).await?;
+        let cor = cor::normalize(input.cor)?;
 
-    update!(ambiente {
-        nome: &input.nome,
-        tipo: &input.tipo,
-        cor: cor.as_deref(),
+        update!(ambiente {
+            nome: &input.nome,
+            tipo: &input.tipo,
+            cor: cor.as_deref(),
+        })
+        .await?;
+        Ok(())
     })
     .await?;
 
@@ -91,15 +130,17 @@ pub async fn update(
 pub async fn destroy(Authenticated(user): Authenticated<User>, ambiente: Ambiente) -> laravel::Result<Redirect> {
     user.authorize(AmbientePolicy::delete, &ambiente).await?;
 
-    let fotos = Item::query()
-        .filter(Item::ambiente_id.eq(ambiente.id))
-        .pluck(Item::foto)
-        .await?;
+    let ativo = Ambiente::query().filter(Ambiente::id.eq(ambiente.id) & Ambiente::ativo());
+    if update!(ativo {
+        deleted_at: laravel::now()
+    })
+    .await?
+        == 0
+    {
+        return Err(laravel::abort(404));
+    }
 
-    ambiente.delete().await?;
-    foto::discard(fotos.into_iter().flatten()).await;
-
-    Ok(redirect!(index).with("status", "Ambiente excluído."))
+    Ok(redirect!(index).with("status", "Ambiente na lixeira. Você tem 30 dias para restaurar."))
 }
 
 async fn ensure_name_is_free(user: &User, nome: &str, except: Option<u64>) -> laravel::Result<()> {
@@ -109,7 +150,11 @@ async fn ensure_name_is_free(user: &User, nome: &str, except: Option<u64>) -> la
         query = query.filter(Ambiente::id.ne(id));
     }
 
-    if query.exists().await? {
+    if let Some(ambiente) = query.first().await? {
+        if ambiente.deleted_at.is_some() {
+            invalid!(nome => "Há um Ambiente com esse nome na lixeira. Restaure ou apague de vez.");
+        }
+
         invalid!(nome => "Você já tem um Ambiente com esse nome.");
     }
 

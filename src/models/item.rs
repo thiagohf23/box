@@ -1,10 +1,11 @@
 use laravel::auth::{Access, policy};
-use laravel::model::model;
+use laravel::db::Condition;
+use laravel::model::{HasMany, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Ambiente, AmbientePolicy, User};
+use crate::models::{Ambiente, AmbientePolicy, ItemExclusao, User};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -37,11 +38,20 @@ pub struct Item {
     pub ultima_carga_em: Option<Timestamp>,
     pub ultimo_uso_em: Option<Timestamp>,
     pub ultimo_alerta_em: Option<Timestamp>,
+    #[serde(skip_serializing)]
+    pub deleted_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[has_many]
+    pub exclusoes: HasMany<ItemExclusao>,
 }
 
 impl Item {
+    pub fn no_inventario() -> Condition {
+        Self::deleted_at.is_null()
+    }
+
     pub fn proxima_carga_em(&self) -> Option<Timestamp> {
         if !self.usa_bateria {
             return None;
@@ -95,10 +105,14 @@ impl ItemPolicy {
     }
 
     pub async fn update(user: &User, item: &Item) -> laravel::Result<Access> {
+        if item.deleted_at.is_some() {
+            return Ok(Access::deny_as_not_found());
+        }
+
         Self::view(user, item).await
     }
 
     pub async fn delete(user: &User, item: &Item) -> laravel::Result<Access> {
-        Self::view(user, item).await
+        Self::update(user, item).await
     }
 }
