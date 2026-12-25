@@ -1,8 +1,17 @@
-# box
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/identidade-visual/box-logo-dark-animada.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/identidade-visual/box-logo-light-animada.svg" />
+    <img src="docs/identidade-visual/box-logo-light-animada.svg" width="240" alt="box" />
+  </picture>
+</p>
 
-Inventário visual por ambiente: cada coisa guardada tem foto, lugar e categoria. Feito para usar no celular.
+<p align="center">
+  Inventário visual por ambiente: cada coisa guardada tem foto, lugar e categoria. Feito para usar no celular.
+</p>
 
 - [Servidor local com HTTPS](docs/servidor-local.md): instalar, publicar atualizações e fazer cópias de segurança.
+- Identidade visual: logo [light](docs/identidade-visual/box-logo-light.svg) / [dark](docs/identidade-visual/box-logo-dark.svg), animada [light](docs/identidade-visual/box-logo-light-animada.svg) / [dark](docs/identidade-visual/box-logo-dark-animada.svg) e ícones [light](docs/identidade-visual/box-icone-light.svg) / [dark](docs/identidade-visual/box-icone-dark.svg).
 
 Para desenvolver: `npm run dev`, em `http://localhost:8001`.
 

@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
+@import '@fontsource/bricolage-grotesque/latin-800.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -18,6 +19,7 @@
     --color-warn: var(--warn);
     --color-alert: var(--alert);
     --font-heading: var(--font-sans);
+    --font-brand: 'Bricolage Grotesque', var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -98,6 +100,28 @@
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
+    --logo-bg-start: #27272d;
+    --logo-bg-end: #141418;
+    --logo-rim: #ffffff;
+    --logo-rim-opacity: 0.14;
+    --logo-corner: #facc15;
+    --logo-back-rim: #ca8a04;
+    --logo-cavity-start: #9a5b0c;
+    --logo-cavity-end: #4c2305;
+    --logo-flap-left: #fde047;
+    --logo-flap-right: #f5c518;
+    --logo-box-start: #fde047;
+    --logo-box-mid: #facc15;
+    --logo-box-end: #eab308;
+    --logo-lip: #fef9c3;
+    --logo-lip-opacity: 0.88;
+    --logo-qr: #18181b;
+    --logo-sparkle: #fde047;
+    --logo-laser-core: #ffffff;
+    --logo-laser-trail: #fef9c3;
+    --logo-laser-shadow: #78350f;
+    --logo-laser-shadow-opacity: 0.28;
+    --logo-lock-flash: #ffffff;
 }
 
 .dark {
@@ -138,6 +162,28 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+    --logo-bg-start: #fde047;
+    --logo-bg-end: #eab308;
+    --logo-rim: #fef9c3;
+    --logo-rim-opacity: 0.58;
+    --logo-corner: #18181b;
+    --logo-back-rim: #3f3f46;
+    --logo-cavity-start: #09090b;
+    --logo-cavity-end: #000000;
+    --logo-flap-left: #34343d;
+    --logo-flap-right: #24242b;
+    --logo-box-start: #282830;
+    --logo-box-mid: #1c1c22;
+    --logo-box-end: #121216;
+    --logo-lip: #52525b;
+    --logo-lip-opacity: 0.72;
+    --logo-qr: #facc15;
+    --logo-sparkle: #ffffff;
+    --logo-laser-core: #fef08a;
+    --logo-laser-trail: #facc15;
+    --logo-laser-shadow: #facc15;
+    --logo-laser-shadow-opacity: 0.35;
+    --logo-lock-flash: #facc15;
 }
 
 @layer base {
@@ -153,5 +199,342 @@
     }
     body {
         font-variant-numeric: tabular-nums;
+    }
+}
+
+.box-logo-theme-light {
+    --logo-bg-start: #27272d;
+    --logo-bg-end: #141418;
+    --logo-rim: #ffffff;
+    --logo-rim-opacity: 0.14;
+    --logo-corner: #facc15;
+    --logo-back-rim: #ca8a04;
+    --logo-cavity-start: #9a5b0c;
+    --logo-cavity-end: #4c2305;
+    --logo-flap-left: #fde047;
+    --logo-flap-right: #f5c518;
+    --logo-box-start: #fde047;
+    --logo-box-mid: #facc15;
+    --logo-box-end: #eab308;
+    --logo-lip: #fef9c3;
+    --logo-lip-opacity: 0.88;
+    --logo-qr: #18181b;
+    --logo-sparkle: #fde047;
+    --logo-laser-core: #ffffff;
+    --logo-laser-trail: #fef9c3;
+    --logo-laser-shadow: #78350f;
+    --logo-laser-shadow-opacity: 0.28;
+    --logo-lock-flash: #ffffff;
+}
+
+.box-logo-theme-dark {
+    --logo-bg-start: #fde047;
+    --logo-bg-end: #eab308;
+    --logo-rim: #fef9c3;
+    --logo-rim-opacity: 0.58;
+    --logo-corner: #18181b;
+    --logo-back-rim: #3f3f46;
+    --logo-cavity-start: #09090b;
+    --logo-cavity-end: #000000;
+    --logo-flap-left: #34343d;
+    --logo-flap-right: #24242b;
+    --logo-box-start: #282830;
+    --logo-box-mid: #1c1c22;
+    --logo-box-end: #121216;
+    --logo-lip: #52525b;
+    --logo-lip-opacity: 0.72;
+    --logo-qr: #facc15;
+    --logo-sparkle: #ffffff;
+    --logo-laser-core: #fef08a;
+    --logo-laser-trail: #facc15;
+    --logo-laser-shadow: #facc15;
+    --logo-laser-shadow-opacity: 0.35;
+    --logo-lock-flash: #facc15;
+}
+
+@keyframes box-logo-body-bounce {
+    0%,
+    12%,
+    44%,
+    100% {
+        transform: scale(1, 1);
+    }
+    18% {
+        transform: scale(1.04, 0.955);
+    }
+    25% {
+        transform: scale(0.98, 1.03);
+    }
+    32% {
+        transform: scale(1.008, 0.994);
+    }
+}
+
+@keyframes box-logo-flap-left {
+    0%,
+    13%,
+    84%,
+    100% {
+        transform: rotate(0deg);
+    }
+    22% {
+        transform: rotate(-12deg);
+    }
+    30%,
+    74% {
+        transform: rotate(-8deg);
+    }
+}
+
+@keyframes box-logo-flap-right {
+    0%,
+    13%,
+    84%,
+    100% {
+        transform: rotate(0deg);
+    }
+    22% {
+        transform: rotate(12deg);
+    }
+    30%,
+    74% {
+        transform: rotate(8deg);
+    }
+}
+
+@keyframes box-logo-photo-peek {
+    0%,
+    14%,
+    84%,
+    100% {
+        transform: translateY(0.6px) rotate(-3.5deg) scale(0.99);
+    }
+    24% {
+        transform: translateY(-2.4px) rotate(-6deg) scale(1.035);
+    }
+    32%,
+    70% {
+        transform: translateY(-1.6px) rotate(-4.8deg) scale(1.015);
+    }
+}
+
+@keyframes box-logo-photo-shutter {
+    0%,
+    21%,
+    35%,
+    100% {
+        opacity: 0;
+        transform: translateX(-14px) skewX(-18deg);
+    }
+    25% {
+        opacity: 0.72;
+    }
+    33% {
+        opacity: 0;
+        transform: translateX(26px) skewX(-18deg);
+    }
+}
+
+@keyframes box-logo-sparkle {
+    0%,
+    20%,
+    42%,
+    100% {
+        opacity: 0;
+        transform: scale(0.2) rotate(-35deg);
+    }
+    27% {
+        opacity: 1;
+        transform: scale(1.1) rotate(8deg);
+    }
+    34% {
+        opacity: 0.85;
+        transform: scale(0.9) rotate(22deg);
+    }
+}
+
+@keyframes box-logo-corners {
+    0%,
+    13%,
+    84%,
+    100% {
+        opacity: 0.42;
+        transform: scale(1);
+    }
+    22%,
+    32% {
+        opacity: 0.85;
+        transform: scale(0.975);
+    }
+    48% {
+        opacity: 0.52;
+        transform: scale(0.992);
+    }
+    54%,
+    73% {
+        opacity: 1;
+        transform: scale(0.968);
+    }
+}
+
+@keyframes box-logo-laser {
+    0%,
+    50% {
+        opacity: 0;
+        transform: translateY(0px);
+    }
+    54% {
+        opacity: 1;
+        transform: translateY(0px);
+    }
+    70% {
+        opacity: 1;
+        transform: translateY(18px);
+    }
+    74%,
+    100% {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+
+@keyframes box-logo-qr-lock {
+    0%,
+    68%,
+    80%,
+    100% {
+        opacity: 0;
+    }
+    73% {
+        opacity: 0.22;
+    }
+}
+
+.box-logo-animated .box-logo-body {
+    transform-origin: 32px 52px;
+    animation: box-logo-body-bounce 5.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.box-logo-animated .box-logo-flap-left {
+    transform-origin: 15.5px 29.2px;
+    animation: box-logo-flap-left 5.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+.box-logo-animated .box-logo-flap-right {
+    transform-origin: 48.5px 29.2px;
+    animation: box-logo-flap-right 5.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+.box-logo-animated .box-logo-photo {
+    transform-origin: 32px 26px;
+    animation: box-logo-photo-peek 5.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+.box-logo-animated .box-logo-shutter {
+    animation: box-logo-photo-shutter 5.8s ease-out infinite;
+}
+
+.box-logo-animated .box-logo-sparkle {
+    transform-origin: 46.2px 13.8px;
+    animation: box-logo-sparkle 5.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+.box-logo-animated .box-logo-corners {
+    transform-origin: 32px 32px;
+    animation: box-logo-corners 5.8s ease-in-out infinite;
+}
+
+.box-logo-animated .box-logo-laser {
+    animation: box-logo-laser 5.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.box-logo-animated .box-logo-qr-lock {
+    animation: box-logo-qr-lock 5.8s ease-out infinite;
+}
+
+/* Hover-only mode for in-app navigation chrome */
+.box-logo-hover .box-logo-body,
+.box-logo-hover .box-logo-flap-left,
+.box-logo-hover .box-logo-flap-right,
+.box-logo-hover .box-logo-photo,
+.box-logo-hover .box-logo-corners {
+    transition:
+        transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        opacity 240ms ease;
+}
+
+.box-logo-hover .box-logo-flap-left {
+    transform-origin: 15.5px 29.2px;
+}
+
+.box-logo-hover .box-logo-flap-right {
+    transform-origin: 48.5px 29.2px;
+}
+
+.box-logo-hover .box-logo-photo {
+    transform-origin: 32px 26px;
+}
+
+.box-logo-hover .box-logo-corners {
+    transform-origin: 32px 32px;
+}
+
+.box-logo-hover .box-logo-sparkle {
+    transform-origin: 46.2px 13.8px;
+    opacity: 0;
+    transform: scale(0.2);
+    transition:
+        transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        opacity 220ms ease;
+}
+
+.group:hover .box-logo-hover .box-logo-flap-left,
+.box-logo-hover:hover .box-logo-flap-left {
+    transform: rotate(-11deg);
+}
+
+.group:hover .box-logo-hover .box-logo-flap-right,
+.box-logo-hover:hover .box-logo-flap-right {
+    transform: rotate(11deg);
+}
+
+.group:hover .box-logo-hover .box-logo-photo,
+.box-logo-hover:hover .box-logo-photo {
+    transform: translateY(-2.4px) rotate(-6deg) scale(1.035);
+}
+
+.group:hover .box-logo-hover .box-logo-corners,
+.box-logo-hover:hover .box-logo-corners {
+    opacity: 0.95;
+    transform: scale(0.97);
+}
+
+.group:hover .box-logo-hover .box-logo-sparkle,
+.box-logo-hover:hover .box-logo-sparkle {
+    opacity: 1;
+    transform: scale(1) rotate(10deg);
+}
+
+.group:hover .box-logo-hover .box-logo-laser,
+.box-logo-hover:hover .box-logo-laser {
+    animation: box-logo-laser 1.9s cubic-bezier(0.45, 0, 0.55, 1) 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .box-logo-animated *,
+    .box-logo-hover * {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .box-logo-animated .box-logo-laser,
+    .box-logo-animated .box-logo-shutter,
+    .box-logo-animated .box-logo-qr-lock,
+    .box-logo-animated .box-logo-sparkle {
+        opacity: 0 !important;
+    }
+
+    .box-logo-animated .box-logo-photo {
+        transform: translateY(-0.5px) rotate(-4deg) !important;
     }
 }

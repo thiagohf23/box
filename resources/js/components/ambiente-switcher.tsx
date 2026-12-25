@@ -3,6 +3,7 @@ import { BatteryWarning, Box, Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from 'cn';
 
+import BoxLogo, { BoxLogoMark } from '@/components/box-logo';
 import ColorDot from '@/components/color-dot';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -23,12 +24,10 @@ export default function AmbienteSwitcher({ current, ambientes, fullWidth = false
         return (
             <Link
                 href="/app/ambientes"
-                className="focus-visible:ring-ring/50 inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight outline-none focus-visible:ring-3"
+                aria-label="box — Ambientes"
+                className="focus-visible:ring-ring/50 inline-flex min-h-11 min-w-0 items-center rounded-lg px-2 outline-none focus-visible:ring-3"
             >
-                <span className="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-md">
-                    <Box className="size-4" aria-hidden="true" />
-                </span>
-                <span className="truncate">box</span>
+                <BoxLogo size="sm" animation="hover" />
             </Link>
         );
     }
@@ -42,20 +41,21 @@ export default function AmbienteSwitcher({ current, ambientes, fullWidth = false
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 className={cn(
-                    'hover:bg-muted focus-visible:ring-ring/50 inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight transition-colors outline-none focus-visible:ring-3',
+                    'group hover:bg-muted focus-visible:ring-ring/50 inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight transition-colors outline-none focus-visible:ring-3',
                     fullWidth && 'w-full justify-between border px-2.5 py-1.5',
                 )}
             >
                 <span className="flex min-w-0 items-center gap-2">
-                    <span
-                        className={cn(
-                            'flex size-7 shrink-0 items-center justify-center rounded-md',
-                            !brandHex && 'bg-primary text-primary-foreground',
-                        )}
-                        style={brandHex ? { backgroundColor: brandHex, color: contrastText(brandHex) } : undefined}
-                    >
-                        <Box className="size-4" aria-hidden="true" />
-                    </span>
+                    {brandHex ? (
+                        <span
+                            className="flex size-7 shrink-0 items-center justify-center rounded-md"
+                            style={{ backgroundColor: brandHex, color: contrastText(brandHex) }}
+                        >
+                            <Box className="size-4" aria-hidden="true" />
+                        </span>
+                    ) : (
+                        <BoxLogoMark size="sm" animation="hover" className="size-7" />
+                    )}
                     <span className="truncate">{current ? current.nome : 'box'}</span>
                 </span>
                 <ChevronsUpDown className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />

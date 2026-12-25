@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Box } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
+import { BoxLogoMark } from '@/components/box-logo';
 import { Button } from '@/components/ui/button';
 
 interface Props {
@@ -34,9 +35,7 @@ export default function Error({ error }: Props) {
             <Head title={`Erro ${error.status}`} />
             <div className="bg-background text-foreground flex min-h-svh items-center justify-center px-6">
                 <main className="flex max-w-sm flex-col items-center gap-4 text-center">
-                    <span className="bg-muted text-foreground flex size-12 items-center justify-center rounded-2xl border">
-                        <Box className="size-6" aria-hidden="true" />
-                    </span>
+                    <BoxLogoMark size="xl" animation="loop" />
                     <div className="flex flex-col gap-1">
                         <p className="text-muted-foreground font-mono text-xs font-semibold">Erro {error.status}</p>
                         <h1 className="text-xl font-semibold tracking-tight">{heading}</h1>

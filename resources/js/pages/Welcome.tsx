@@ -2,7 +2,6 @@ import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
     BatteryCharging,
-    Box,
     Camera,
     MapPin,
     Search,
@@ -22,6 +21,7 @@ import {
 } from 'motion/react';
 import { useRef } from 'react';
 
+import BoxLogo from '@/components/box-logo';
 import HeroBoxAnimation from '@/components/hero-box-animation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -145,12 +145,10 @@ function LandingContent() {
                 <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
                     <Link
                         href="/"
-                        className="focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-lg font-semibold tracking-tight outline-none focus-visible:ring-3"
+                        aria-label="box — Página inicial"
+                        className="focus-visible:ring-ring/50 inline-flex items-center rounded-lg outline-none focus-visible:ring-3"
                     >
-                        <span className="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-md">
-                            <Box className="size-3.5" aria-hidden="true" />
-                        </span>
-                        <span>box</span>
+                        <BoxLogo size="sm" animation="loop" />
                     </Link>
                     <m.div
                         whileHover={reduced ? undefined : { scale: 1.03 }}
@@ -423,8 +421,8 @@ function LandingContent() {
             </main>
 
             <footer className="border-t">
-                <div className="text-muted-foreground mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                    <span className="text-foreground font-medium">box</span>
+                <div className="text-muted-foreground mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <BoxLogo size="xs" animation="hover" />
                     <span>Inventário visual · Acesso por convite</span>
                 </div>
             </footer>

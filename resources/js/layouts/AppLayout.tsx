@@ -5,6 +5,7 @@ import { cn } from 'cn';
 
 import AmbienteSwitcher from '@/components/ambiente-switcher';
 import Avatar from '@/components/avatar';
+import BoxLogo from '@/components/box-logo';
 import ThemeToggle from '@/components/theme-toggle';
 import ToastRegion from '@/components/toast-region';
 import type { SharedProps } from '@/types';
@@ -106,6 +107,15 @@ export default function AppLayout({ title, description, ambiente, hasFab = false
                 aria-label="Navegação lateral"
                 className="bg-sidebar text-sidebar-foreground border-sidebar-border fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r lg:flex"
             >
+                <div className="border-sidebar-border flex h-14 items-center border-b px-4">
+                    <Link
+                        href="/app/ambientes"
+                        aria-label="box — Ambientes"
+                        className="focus-visible:ring-ring/50 inline-flex items-center rounded-lg outline-none focus-visible:ring-3"
+                    >
+                        <BoxLogo size="sm" animation="hover" />
+                    </Link>
+                </div>
                 <div className="flex flex-col gap-3 p-4">
                     <AmbienteSwitcher current={ambiente} ambientes={ambientesResumo} fullWidth />
                     {canGlobalSearch && (
