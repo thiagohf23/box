@@ -1,26 +1,23 @@
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { getStoredTheme, setTheme, subscribeTheme, type Theme } from '@/lib/theme';
-
-const ORDER: Theme[] = ['light', 'dark', 'system'];
-const LABEL: Record<Theme, string> = { light: 'Claro', dark: 'Escuro', system: 'Sistema' };
-const ICON: Record<Theme, typeof Sun> = { light: Sun, dark: Moon, system: Monitor };
+import { getStoredTheme, resolveTheme, setTheme, subscribeTheme } from '@/lib/theme';
 
 export default function ThemeToggle() {
-    const [theme, setThemeState] = useState<Theme>(() => getStoredTheme());
+    const [theme, setThemeState] = useState(() => resolveTheme(getStoredTheme()));
 
-    useEffect(() => subscribeTheme(setThemeState), []);
+    useEffect(() => subscribeTheme((stored) => setThemeState(resolveTheme(stored))), []);
 
-    const next = ORDER[(ORDER.indexOf(theme) + 1) % ORDER.length];
-    const Icon = ICON[theme];
+    const isDark = theme === 'dark';
+    const Icon = isDark ? Moon : Sun;
+    const label = isDark ? 'Mudar para o tema claro' : 'Mudar para o tema escuro';
 
     return (
         <button
             type="button"
-            onClick={() => setTheme(next)}
-            aria-label={`Tema ${LABEL[theme]}. Mudar para ${LABEL[next]}`}
-            title={`Tema: ${LABEL[theme]}`}
+            onClick={() => setTheme(isDark ? 'light' : 'dark')}
+            aria-label={label}
+            title={label}
             className="focus-visible:ring-ring/50 text-muted-foreground hover:bg-muted hover:text-foreground inline-flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3"
         >
             <Icon className="size-5" aria-hidden="true" />

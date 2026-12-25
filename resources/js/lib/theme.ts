@@ -73,14 +73,17 @@ export function subscribeTheme(listener: (theme: Theme) => void): () => void {
         return () => {};
     }
 
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
     const notify = () => listener(getStoredTheme());
 
     window.addEventListener(CHANGE_EVENT, notify);
     window.addEventListener('storage', notify);
+    media.addEventListener('change', notify);
 
     return () => {
         window.removeEventListener(CHANGE_EVENT, notify);
         window.removeEventListener('storage', notify);
+        media.removeEventListener('change', notify);
     };
 }
 
