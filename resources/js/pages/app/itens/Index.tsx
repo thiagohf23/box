@@ -1,11 +1,11 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BatteryCharging, BatteryWarning, MapPin, Package, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { BatteryCharging, BatteryWarning, ImagePlus, MapPin, Package, Plus, Trash2 } from 'lucide-react';
+import { useRef, useState, type MouseEvent } from 'react';
 
 import ColorDot from '@/components/color-dot';
 import InventoryFilters, { hasActiveFilters, visitInventory } from '@/components/inventory-filters';
 import ItemForm from '@/components/item-form';
-import PhotoCapture from '@/components/photo-capture';
+import PhotoCapture, { type PhotoCaptureHandle } from '@/components/photo-capture';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/AppLayout';
@@ -162,13 +162,17 @@ function ItemRow({ item, lugares, categorias }: { item: Item; lugares: LugarView
 export default function Index({ ambiente, itens, lugares, categorias, total, restantes, filtros }: Props) {
     const { status } = usePage<SharedProps>().props;
     const [adding, setAdding] = useState(false);
-    const [capturing, setCapturing] = useState(false);
+    const photoCapture = useRef<PhotoCaptureHandle>(null);
     const [foto, setFoto] = useState<File | null>(null);
     const filtered = hasActiveFilters(filtros);
 
-    function startAdding() {
+    function startAdding({ currentTarget }: MouseEvent<HTMLButtonElement>) {
         setFoto(null);
-        setCapturing(true);
+        photoCapture.current?.openCamera(() => currentTarget);
+    }
+
+    function chooseFromGallery({ currentTarget }: MouseEvent<HTMLButtonElement>) {
+        photoCapture.current?.chooseFromGallery(() => currentTarget);
     }
 
     function closeAdding() {
@@ -218,9 +222,14 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                             : 'Cadastre o primeiro item para saber onde ele está.'}
                     </p>
                     {!filtered && (
-                        <Button variant="brand" size="lg" onClick={startAdding}>
-                            <Plus aria-hidden="true" /> Adicionar primeiro item
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            <Button variant="brand" size="lg" onClick={startAdding}>
+                                <Plus aria-hidden="true" /> Adicionar primeiro item
+                            </Button>
+                            <Button variant="outline" size="lg" onClick={chooseFromGallery}>
+                                <ImagePlus aria-hidden="true" /> Escolher da galeria
+                            </Button>
+                        </div>
                     )}
                 </div>
             ) : (
@@ -247,7 +256,16 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
             )}
             {total > 0 && (
                 <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30">
-                    <div className="mx-auto flex w-full max-w-xl justify-end px-4 sm:px-6">
+                    <div className="mx-auto flex w-full max-w-xl items-center justify-end gap-2 px-4 sm:px-6">
+                        <Button
+                            variant="outline"
+                            size="icon-lg"
+                            aria-label="Adicionar da galeria"
+                            onClick={chooseFromGallery}
+                            className="pointer-events-auto rounded-full shadow-lg md:size-11"
+                        >
+                            <ImagePlus aria-hidden="true" />
+                        </Button>
                         <Button
                             variant="brand"
                             size="lg"
@@ -260,16 +278,13 @@ export default function Index({ ambiente, itens, lugares, categorias, total, res
                 </div>
             )}
             <PhotoCapture
-                open={capturing}
-                onOpenChange={setCapturing}
+                ref={photoCapture}
+                restoreFocusOnSave={false}
                 onSave={(file) => {
                     setFoto(file);
                     setAdding(true);
                 }}
-                onSkip={() => {
-                    setCapturing(false);
-                    setAdding(true);
-                }}
+                onSkip={() => setAdding(true)}
             />
             <Sheet
                 open={adding}
