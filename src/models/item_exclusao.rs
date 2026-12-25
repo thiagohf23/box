@@ -20,6 +20,7 @@ pub enum MotivoExclusao {
 pub struct ItemExclusao {
     pub id: u64,
     pub item_id: u64,
+    pub user_id: Option<u64>,
     pub quantidade: i64,
     pub motivo: MotivoExclusao,
     pub created_at: Timestamp,

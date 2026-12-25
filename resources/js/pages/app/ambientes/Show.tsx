@@ -1,11 +1,14 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { Download } from 'lucide-react';
+import { useState } from 'react';
 
 import ColorField from '@/components/color-field';
+import ConfirmSheet from '@/components/confirm-sheet';
 import Field from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
-import type { Ambiente, SharedProps } from '@/types';
+import type { Ambiente } from '@/types';
 
 interface Props {
     ambiente: Ambiente;
@@ -13,20 +16,44 @@ interface Props {
 }
 
 export default function Show({ ambiente, is_owner }: Props) {
-    const { status } = usePage<SharedProps>().props;
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const url = `/app/ambientes/${ambiente.id}`;
+
+    function executeDelete() {
+        if (deleting) {
+            return;
+        }
+        setDeleting(true);
+        router.delete(url, {
+            onFinish: () => setDeleting(false),
+        });
+    }
 
     return (
         <AppLayout title={ambiente.nome} description={ambiente.tipo} ambiente={ambiente}>
             <Head title={ambiente.nome} />
-            {status && (
-                <p role="status" className="bg-ok/10 rounded-lg px-3 py-2 text-sm font-medium">
-                    {status}
-                </p>
-            )}
-            <Button asChild variant="outline" size="lg">
-                <Link href="/app/ambientes">Trocar de Ambiente</Link>
+            <Button asChild variant="outline" size="lg" className="sm:self-start">
+                <Link href="/app/ambientes">Gerenciar todos os Ambientes</Link>
             </Button>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Exportar dados</CardTitle>
+                    <CardDescription>
+                        Baixe um arquivo ZIP com todos os itens deste Ambiente (JSON, planilha CSV, fotos originais e
+                        documentos PDF).
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
+                        <a href={`${url}/exportacao`}>
+                            <Download aria-hidden="true" /> Exportar Ambiente (.zip)
+                        </a>
+                    </Button>
+                </CardContent>
+            </Card>
+
             {is_owner && (
                 <Card>
                     <CardHeader>
@@ -55,31 +82,33 @@ export default function Show({ ambiente, is_owner }: Props) {
                                     />
                                     <ColorField defaultValue={ambiente.cor} error={errors.cor} />
                                     <Button type="submit" size="lg" disabled={processing}>
-                                        Salvar
+                                        {processing ? 'Salvando…' : 'Salvar'}
                                     </Button>
                                 </>
                             )}
                         </Form>
-                        <Form
-                            action={url}
-                            method="delete"
-                            onBefore={() => window.confirm('Excluir este Ambiente? Ele fica na lixeira por 30 dias.')}
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            size="lg"
+                            className="w-full"
+                            onClick={() => setConfirmDelete(true)}
                         >
-                            {({ processing }) => (
-                                <Button
-                                    type="submit"
-                                    variant="destructive"
-                                    size="lg"
-                                    disabled={processing}
-                                    className="w-full"
-                                >
-                                    Excluir Ambiente
-                                </Button>
-                            )}
-                        </Form>
+                            Excluir Ambiente
+                        </Button>
                     </CardContent>
                 </Card>
             )}
+
+            <ConfirmSheet
+                open={confirmDelete}
+                onOpenChange={setConfirmDelete}
+                title={`Excluir "${ambiente.nome}"?`}
+                description="O Ambiente vai para a lixeira e pode ser restaurado em até 30 dias."
+                confirmLabel="Enviar para a lixeira"
+                pending={deleting}
+                onConfirm={executeDelete}
+            />
         </AppLayout>
     );
 }

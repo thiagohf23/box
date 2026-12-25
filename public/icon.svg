@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+    <style>
+        :root {
+            --bg-0: #27272d;
+            --bg-1: #141418;
+            --rim: #ffffff;
+            --rim-op: 0.14;
+            --corner: #facc15;
+            --back-rim: #ca8a04;
+            --cav-0: #9a5b0c;
+            --cav-1: #4c2305;
+            --flap-l: #fde047;
+            --flap-r: #f5c518;
+            --box-0: #fde047;
+            --box-1: #facc15;
+            --box-2: #eab308;
+            --lip: #fef9c3;
+            --lip-op: 0.88;
+            --qr: #18181b;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-0: #fde047;
+                --bg-1: #eab308;
+                --rim: #fef9c3;
+                --rim-op: 0.58;
+                --corner: #18181b;
+                --back-rim: #3f3f46;
+                --cav-0: #09090b;
+                --cav-1: #000000;
+                --flap-l: #34343d;
+                --flap-r: #24242b;
+                --box-0: #282830;
+                --box-1: #1c1c22;
+                --box-2: #121216;
+                --lip: #52525b;
+                --lip-op: 0.72;
+                --qr: #facc15;
+            }
+        }
+    </style>
+    <defs>
+        <linearGradient id="bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" style="stop-color:var(--bg-0)" />
+            <stop offset="100%" style="stop-color:var(--bg-1)" />
+        </linearGradient>
+        <linearGradient id="box" x1="32" y1="28.5" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" style="stop-color:var(--box-0)" />
+            <stop offset="32%" style="stop-color:var(--box-1)" />
+            <stop offset="100%" style="stop-color:var(--box-2)" />
+        </linearGradient>
+        <linearGradient id="cavity" x1="32" y1="22" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" style="stop-color:var(--cav-0)" />
+            <stop offset="100%" style="stop-color:var(--cav-1)" />
+        </linearGradient>
+        <linearGradient id="sky" x1="32" y1="10" x2="32" y2="26" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fffbeb" />
+            <stop offset="100%" stop-color="#fde68a" />
+        </linearGradient>
+        <clipPath id="pocket">
+            <rect x="6" y="3" width="52" height="26.5" />
+        </clipPath>
+        <clipPath id="photo">
+            <rect x="22.2" y="11.2" width="19.6" height="14.2" rx="1.6" />
+        </clipPath>
+    </defs>
+
+    <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" />
+    <rect x="2.6" y="2.6" width="58.8" height="58.8" rx="14.4" style="stroke:var(--rim);stroke-opacity:var(--rim-op)" stroke-width="1.2" />
+
+    <g style="stroke:var(--corner)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.58">
+        <path d="M 7.5 14 V 10.5 A 3 3 0 0 1 10.5 7.5 H 14" />
+        <path d="M 50 7.5 H 53.5 A 3 3 0 0 1 56.5 10.5 V 14" />
+        <path d="M 7.5 50 V 53.5 A 3 3 0 0 0 10.5 56.5 H 14" />
+        <path d="M 50 56.5 H 53.5 A 3 3 0 0 0 56.5 53.5 V 50" />
+    </g>
+
+    <path d="M 19.5 22.5 L 21.2 19.5 H 42.8 L 44.5 22.5 Z" style="fill:var(--back-rim)" />
+    <path d="M 15.2 29.5 L 19.5 22.5 H 44.5 L 48.8 29.5 Z" fill="url(#cavity)" />
+
+    <g clip-path="url(#pocket)">
+        <g transform="translate(0 -0.8) rotate(-4.5 32 26)">
+            <rect x="20" y="9" width="24" height="21.5" rx="3" fill="#faf7f0" stroke="#141418" stroke-opacity="0.18" stroke-width="0.7" />
+            <g clip-path="url(#photo)">
+                <rect x="22.2" y="11.2" width="19.6" height="14.2" fill="url(#sky)" />
+                <circle cx="37.4" cy="14.8" r="2.15" fill="#f59e0b" />
+                <path d="M 30.8 25.4 L 36.2 19.2 L 42.2 25.4 Z" fill="#52525b" />
+                <path d="M 21.8 25.4 L 28.5 16.8 L 35.4 25.4 Z" fill="#18181b" />
+            </g>
+        </g>
+    </g>
+
+    <path d="M 16.8 30.8 L 9.2 26.6 L 11.6 20.6 L 19.5 22.5 L 15.2 29.2 Z" style="fill:var(--flap-l)" />
+    <path d="M 47.2 30.8 L 54.8 26.6 L 52.4 20.6 L 44.5 22.5 L 48.8 29.2 Z" style="fill:var(--flap-r)" />
+
+    <path d="M 17 28.5 H 47 A 2 2 0 0 1 49 30.5 V 47 A 5 5 0 0 1 44 52 H 20 A 5 5 0 0 1 15 47 V 30.5 A 2 2 0 0 1 17 28.5 Z" fill="url(#box)" />
+    <line x1="17" y1="29.4" x2="47" y2="29.4" style="stroke:var(--lip);stroke-opacity:var(--lip-op)" stroke-width="1.2" stroke-linecap="round" />
+
+    <g style="fill:var(--qr)">
+        <path fill-rule="evenodd" d="M 23.9 31 H 28.9 A 1.2 1.2 0 0 1 30.1 32.2 V 37.2 A 1.2 1.2 0 0 1 28.9 38.4 H 23.9 A 1.2 1.2 0 0 1 22.7 37.2 V 32.2 A 1.2 1.2 0 0 1 23.9 31 Z M 24.4 32.7 V 36.7 H 28.4 V 32.7 Z" />
+        <rect x="25.3" y="33.6" width="2.2" height="2.2" rx="0.45" />
+        <path fill-rule="evenodd" d="M 35.1 31 H 40.1 A 1.2 1.2 0 0 1 41.3 32.2 V 37.2 A 1.2 1.2 0 0 1 40.1 38.4 H 35.1 A 1.2 1.2 0 0 1 33.9 37.2 V 32.2 A 1.2 1.2 0 0 1 35.1 31 Z M 35.6 32.7 V 36.7 H 39.6 V 32.7 Z" />
+        <rect x="36.5" y="33.6" width="2.2" height="2.2" rx="0.45" />
+        <path fill-rule="evenodd" d="M 23.9 42.2 H 28.9 A 1.2 1.2 0 0 1 30.1 43.4 V 48.4 A 1.2 1.2 0 0 1 28.9 49.6 H 23.9 A 1.2 1.2 0 0 1 22.7 48.4 V 43.4 A 1.2 1.2 0 0 1 23.9 42.2 Z M 24.4 43.9 V 47.9 H 28.4 V 43.9 Z" />
+        <rect x="25.3" y="44.8" width="2.2" height="2.2" rx="0.45" />
+        <rect x="31" y="32.2" width="2" height="2" rx="0.45" />
+        <rect x="31" y="35.8" width="2" height="2" rx="0.45" />
+        <rect x="25.3" y="39.3" width="2.2" height="2" rx="0.45" />
+        <rect x="31" y="39.3" width="2.2" height="2.2" rx="0.5" />
+        <rect x="34.4" y="39.3" width="2.2" height="2.2" rx="0.5" />
+        <rect x="39" y="39.3" width="2.3" height="2.2" rx="0.5" />
+        <rect x="31" y="43.1" width="2" height="2.2" rx="0.45" />
+        <rect x="34.4" y="42.8" width="2.3" height="2.3" rx="0.5" />
+        <rect x="39" y="42.8" width="2.3" height="2.3" rx="0.5" />
+        <rect x="36.7" y="45.1" width="2.3" height="2.3" rx="0.5" />
+        <rect x="31" y="47.3" width="2.1" height="2.3" rx="0.5" />
+        <rect x="34.4" y="47.3" width="2.2" height="2.3" rx="0.5" />
+        <rect x="39" y="47.3" width="2.3" height="2.3" rx="0.5" />
+    </g>
+</svg>

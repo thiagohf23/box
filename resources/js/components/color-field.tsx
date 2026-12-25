@@ -22,12 +22,13 @@ interface Props {
     label?: string;
     name?: string;
     defaultValue?: string | null;
+    onChange?: (value: string | null) => void;
     error?: string;
     hint?: string;
     id?: string;
 }
 
-export default function ColorField({ label = 'Cor', name = 'cor', defaultValue, error, hint, id }: Props) {
+export default function ColorField({ label = 'Cor', name = 'cor', defaultValue, onChange, error, hint, id }: Props) {
     const generatedId = useId();
     const textId = id ?? `${generatedId}-text`;
     const hintId = hint ? `${textId}-hint` : undefined;
@@ -36,13 +37,18 @@ export default function ColorField({ label = 'Cor', name = 'cor', defaultValue, 
     const [value, setValue] = useState(() => (defaultValue ?? '').trim().toUpperCase());
     const defined = isHex(value);
 
+    function updateValue(next: string) {
+        setValue(next);
+        onChange?.(next.trim() ? next.trim() : null);
+    }
+
     function handleTextChange(next: string) {
-        setValue(next.toUpperCase());
+        updateValue(next.toUpperCase());
     }
 
     function handleBlur() {
         if (/^[0-9A-F]{6}$/.test(value)) {
-            setValue(`#${value}`);
+            updateValue(`#${value}`);
         }
     }
 
@@ -64,7 +70,7 @@ export default function ColorField({ label = 'Cor', name = 'cor', defaultValue, 
                             aria-label={preset.label}
                             title={preset.label}
                             aria-pressed={selected}
-                            onClick={() => setValue(preset.hex)}
+                            onClick={() => updateValue(preset.hex)}
                             className="group/preset flex size-11 shrink-0 items-center justify-center rounded-full outline-none md:size-7"
                         >
                             <span
@@ -83,7 +89,7 @@ export default function ColorField({ label = 'Cor', name = 'cor', defaultValue, 
                     type="color"
                     aria-label="Selecionar cor personalizada"
                     value={defined ? value.toLowerCase() : '#64748b'}
-                    onChange={(event) => setValue(event.target.value.toUpperCase())}
+                    onChange={(event) => updateValue(event.target.value.toUpperCase())}
                     className="border-input bg-card h-11 w-12 shrink-0 cursor-pointer rounded-lg border p-1 md:h-9"
                 />
                 <Input
@@ -99,7 +105,7 @@ export default function ColorField({ label = 'Cor', name = 'cor', defaultValue, 
                     aria-describedby={ariaDescribedBy}
                     className="font-mono uppercase"
                 />
-                <Button type="button" variant="outline" size="sm" onClick={() => setValue('')} disabled={!value}>
+                <Button type="button" variant="outline" size="sm" onClick={() => updateValue('')} disabled={!value}>
                     Sem cor
                 </Button>
             </div>

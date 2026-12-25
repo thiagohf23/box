@@ -3,18 +3,26 @@ use laravel::model::update;
 use laravel::prelude::*;
 
 use crate::models::{Item, ItemPolicy, User};
+use crate::support::toast;
 
-pub async fn store(Authenticated(user): Authenticated<User>, mut item: Item) -> laravel::Result<Redirect> {
+pub async fn store(Authenticated(user): Authenticated<User>, item: Item) -> laravel::Result<Redirect> {
     user.authorize(ItemPolicy::update, &item).await?;
 
     if !item.usa_bateria {
         return Err(laravel::abort(422));
     }
 
-    update!(item {
+    let alvo = Item::query().filter(Item::id.eq(item.id) & Item::no_inventario());
+    if update!(alvo {
         ultima_carga_em: laravel::now()
     })
-    .await?;
+    .await?
+        == 0
+    {
+        return Err(laravel::abort(404));
+    }
+
+    toast::flash("Carga registrada.")?;
 
     Ok(Redirect::back().with("status", "Carga registrada."))
 }

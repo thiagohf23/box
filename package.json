@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "@fontsource-variable/geist": "^5.3.1",
+        "@fontsource/bricolage-grotesque": "^6.0.0",
         "@inertiajs/react": "^3.11.0",
         "@inertiajs/vite": "^3.11.0",
         "@tailwindcss/vite": "^4.3.3",

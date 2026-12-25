@@ -1,5 +1,14 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Box, Camera, History, MapPin, Search, ShoppingBasket, Users, type LucideIcon } from 'lucide-react';
+import {
+    ArrowRight,
+    BatteryCharging,
+    Camera,
+    MapPin,
+    Search,
+    ShieldCheck,
+    Trash2,
+    type LucideIcon,
+} from 'lucide-react';
 import {
     LazyMotion,
     MotionConfig,
@@ -12,6 +21,7 @@ import {
 } from 'motion/react';
 import { useRef } from 'react';
 
+import BoxLogo from '@/components/box-logo';
 import HeroBoxAnimation from '@/components/hero-box-animation';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -47,7 +57,7 @@ const SPACES: SpacePhoto[] = [
         src: '/landing/cozinha.webp',
         alt: 'Gaveta de cozinha de madeira aberta com divisórias organizando colheres de pau, batedor, medidores, espátulas, panos e potes de tempero.',
         title: 'Cozinha e despensa',
-        caption: 'Utensílios, potes e consumíveis com estoque mínimo sob controle.',
+        caption: 'Utensílios, potes e acessórios separados por gaveta e fáceis de conferir.',
     },
     {
         src: '/landing/atelie.webp',
@@ -60,34 +70,33 @@ const SPACES: SpacePhoto[] = [
 const FEATURES: Feature[] = [
     {
         icon: Camera,
-        title: 'Foto em cada item',
-        description: 'Registre o que guardou com foto para reconhecer tudo de relance, sem abrir caixa por caixa.',
+        title: 'Foto leve em cada item',
+        description: 'Registre o que guardou com foto otimizada para reconhecer tudo em lista ou grade visual.',
     },
     {
         icon: MapPin,
-        title: 'Ambientes e lugares',
-        description: 'Separe Casa, Obra, Cozinha ou outros espaços, organizando cada coisa por lugar e organizador.',
+        title: 'Ambientes, lugares e caixas',
+        description: 'Separe Casa, Garagem, Escritório ou Sítio e mova itens ou caixas inteiras sem recadastrar.',
     },
     {
         icon: Search,
-        title: 'Busca e filtros rápidos',
-        description: 'Encontre itens pelo nome ou filtre por lugar, categoria, estado de conservação e estoque baixo.',
+        title: 'Busca rápida em tudo',
+        description: 'Pesquise por nome, observação, lugar ou caixa — dentro do Ambiente ou entre todos os espaços.',
     },
     {
-        icon: ShoppingBasket,
-        title: 'Estoque mínimo e lista',
-        description:
-            'Defina o mínimo para consumíveis, veja sugestões do que está acabando e compare a lista com o saldo.',
+        icon: BatteryCharging,
+        title: 'Controle de baterias',
+        description: 'Registre uso e recarga em um toque e receba avisos antes de a bateria perder vida útil.',
     },
     {
-        icon: History,
-        title: 'Histórico e lixeira',
-        description: 'Acompanhe as alterações feitas em cada item e recupere o que foi para a lixeira quando precisar.',
+        icon: Trash2,
+        title: 'Lixeira de 30 dias com Desfazer',
+        description: 'Exclua unidades informando o motivo e restaure em um toque se mudar de ideia.',
     },
     {
-        icon: Users,
-        title: 'Compartilhado por convite',
-        description: 'Convide pessoas para o mesmo ambiente, com chat dedicado para combinar o que comprar ou guardar.',
+        icon: ShieldCheck,
+        title: 'Privado, rápido e seguro',
+        description: 'Protegido com Passkeys, autenticação em duas etapas e backup completo no seu próprio servidor.',
     },
 ];
 
@@ -95,17 +104,18 @@ const STEPS = [
     {
         number: '01',
         title: 'Crie um ambiente',
-        description: 'Separe seus espaços, como Casa ou Obra, e cadastre os lugares e organizadores onde guarda tudo.',
+        description: 'Separe seus espaços, como Casa ou Garagem, e organize os lugares e caixas onde guarda tudo.',
     },
     {
         number: '02',
-        title: 'Fotografe e guarde',
-        description: 'Tire uma foto do item, informe onde ele ficou e defina o mínimo para itens consumíveis.',
+        title: 'Cadastre em segundos',
+        description:
+            'Informe o nome, escolha onde ficou e adicione uma foto opcional — ou salve vários itens em sequência.',
     },
     {
         number: '03',
-        title: 'Encontre em segundos',
-        description: 'Busque pelo celular quando precisar, acompanhe o estoque baixo e monte sua lista de compras.',
+        title: 'Encontre e movimente fácil',
+        description: 'Busque pelo celular ou computador, ajuste quantidades e mova itens de lugar em poucos toques.',
     },
 ];
 
@@ -135,12 +145,10 @@ function LandingContent() {
                 <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
                     <Link
                         href="/"
-                        className="focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-lg font-semibold tracking-tight outline-none focus-visible:ring-3"
+                        aria-label="box — Página inicial"
+                        className="focus-visible:ring-ring/50 inline-flex items-center rounded-lg outline-none focus-visible:ring-3"
                     >
-                        <span className="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-md">
-                            <Box className="size-3.5" aria-hidden="true" />
-                        </span>
-                        <span>box</span>
+                        <BoxLogo size="sm" animation="loop" />
                     </Link>
                     <m.div
                         whileHover={reduced ? undefined : { scale: 1.03 }}
@@ -238,7 +246,7 @@ function LandingContent() {
                             Como funciona
                         </h2>
                         <p className="text-muted-foreground text-sm sm:text-base">
-                            Em três passos simples, do que está guardado ao que falta repor.
+                            Em três passos simples, do que está guardado até encontrar na hora certa.
                         </p>
                     </m.div>
                     <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -413,8 +421,8 @@ function LandingContent() {
             </main>
 
             <footer className="border-t">
-                <div className="text-muted-foreground mx-auto flex w-full max-w-5xl flex-col gap-1 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                    <span className="text-foreground font-medium">box</span>
+                <div className="text-muted-foreground mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <BoxLogo size="xs" animation="hover" />
                     <span>Inventário visual · Acesso por convite</span>
                 </div>
             </footer>

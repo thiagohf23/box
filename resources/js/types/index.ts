@@ -1,7 +1,11 @@
-export interface SharedProps {
-    user: { name: string; email: string } | null;
-    status: string | null;
-    [key: string]: unknown;
+export interface UndoAction {
+    label: string;
+    url: string;
+}
+
+export interface ToastFlash {
+    message: string;
+    undo?: UndoAction;
 }
 
 export interface Ambiente {
@@ -10,6 +14,24 @@ export interface Ambiente {
     tipo: string;
     cor: string | null;
     saldo: number;
+}
+
+export interface AmbienteResumo extends Ambiente {
+    itens_count: number;
+    alertas_bateria_count: number;
+    lixeira_count: number;
+}
+
+export interface SharedProps {
+    user: {
+        name: string;
+        email: string;
+        timezone?: string;
+        ultimo_ambiente_id?: number | null;
+    } | null;
+    ambientes_resumo?: AmbienteResumo[];
+    status: string | null;
+    [key: string]: unknown;
 }
 
 export interface AmbienteExcluido {
@@ -49,6 +71,24 @@ export const ESTADOS: { value: Estado; label: string }[] = [
     { value: 'inutilizavel', label: 'Inutilizável' },
 ];
 
+export type TipoAnexo = 'foto' | 'documento';
+
+export interface ItemAnexoView {
+    id: number;
+    item_id: number;
+    tipo: TipoAnexo;
+    titulo: string | null;
+    nome_original: string;
+    mime: string;
+    tamanho_bytes: number;
+    eh_capa: boolean;
+    ordem: number;
+    created_at: string;
+    url: string;
+    miniatura_url: string | null;
+    download_url: string;
+}
+
 export interface Item {
     id: number;
     ambiente_id: number;
@@ -67,6 +107,9 @@ export interface Item {
     carga_pendente: boolean;
     proxima_carga_em: string | null;
     foto: string | null;
+    foto_miniatura: string | null;
+    fotos_count?: number;
+    documentos_count?: number;
 }
 
 export interface OrganizadorView {
@@ -91,10 +134,27 @@ export interface CategoriaView {
     itens_count: number;
 }
 
+export type FiltroBateria = 'todas' | 'precisa_carregar';
+
+export type OrdenacaoItem = 'recentes' | 'nome_asc' | 'quantidade_desc' | 'proxima_carga';
+
+export const ORDENACOES: { value: OrdenacaoItem; label: string }[] = [
+    { value: 'recentes', label: 'Mais recentes' },
+    { value: 'nome_asc', label: 'Nome (A–Z)' },
+    { value: 'quantidade_desc', label: 'Maior quantidade' },
+    { value: 'proxima_carga', label: 'Bateria (urgência)' },
+];
+
 export interface Filtros {
     q: string;
     lugar_id: number | null;
+    organizador_id: number | null;
     categoria_id: number | null;
     estado: Estado | null;
+    sem_lugar: boolean;
+    sem_categoria: boolean;
+    bateria: FiltroBateria | null;
+    ordenar: OrdenacaoItem;
     limite: number;
+    pagina: number;
 }

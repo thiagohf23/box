@@ -1,6 +1,8 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ChevronLeft, Package } from 'lucide-react';
+import { useState } from 'react';
 
+import ConfirmSheet from '@/components/confirm-sheet';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
@@ -11,6 +13,14 @@ interface Props {
     ambiente: Ambiente;
     exclusoes: ExclusaoView[];
 }
+
+type ConfirmAction = {
+    title: string;
+    description: string;
+    confirmLabel: string;
+    url: string;
+    useEntryOptions: boolean;
+} | null;
 
 const exclusionDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'medium' });
 
@@ -48,11 +58,19 @@ function describeExclusions(exclusoes: ExclusaoView[]) {
 }
 
 export default function Index({ ambiente, exclusoes }: Props) {
-    const { status, statusRef, pending, visitOptions, entryVisitOptions } = useTrashActions('Isso já saiu da lixeira.');
+    const { pending, visitOptions, entryVisitOptions } = useTrashActions('Isso já saiu da lixeira.');
+    const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
     const base = `/app/ambientes/${ambiente.id}`;
 
-    function remove(url: string, warning: string, options = visitOptions) {
-        if (window.confirm(warning)) router.delete(url, options);
+    function executeConfirm() {
+        if (!confirmAction || pending) {
+            return;
+        }
+        const options = confirmAction.useEntryOptions ? entryVisitOptions : visitOptions;
+        router.delete(confirmAction.url, {
+            ...options,
+            onSuccess: () => setConfirmAction(null),
+        });
     }
 
     return (
@@ -69,22 +87,21 @@ export default function Index({ ambiente, exclusoes }: Props) {
                         type="button"
                         variant="destructive"
                         disabled={pending}
-                        onClick={() => remove(`${base}/lixeira`, 'Esvaziar a lixeira? Esta ação é permanente.')}
+                        onClick={() =>
+                            setConfirmAction({
+                                title: 'Esvaziar a lixeira?',
+                                description: 'Todos os registros e fotos da lixeira serão apagados permanentemente.',
+                                confirmLabel: 'Esvaziar lixeira',
+                                url: `${base}/lixeira`,
+                                useEntryOptions: false,
+                            })
+                        }
                     >
                         Esvaziar lixeira
                     </Button>
                 )}
             </div>
-            {status && (
-                <p
-                    ref={statusRef}
-                    role="status"
-                    tabIndex={-1}
-                    className="bg-ok/10 text-foreground scroll-mt-16 rounded-lg px-3 py-2 text-sm font-medium wrap-anywhere outline-none"
-                >
-                    {status}
-                </p>
-            )}
+
             {exclusoes.length === 0 ? (
                 <Card>
                     <CardContent className="flex flex-col gap-1">
@@ -124,7 +141,7 @@ export default function Index({ ambiente, exclusoes }: Props) {
                                             )}
                                             <div className="flex min-w-0 flex-col gap-0.5">
                                                 <h2 className="text-base font-medium wrap-anywhere">{exclusao.nome}</h2>
-                                                <p className="text-muted-foreground">
+                                                <p className="text-muted-foreground text-sm">
                                                     {exclusao.quantidade} · {reason} ·{' '}
                                                     <time dateTime={exclusao.excluido_em}>{date}</time> ·{' '}
                                                     {deadline(exclusao.dias_restantes)}
@@ -147,11 +164,13 @@ export default function Index({ ambiente, exclusoes }: Props) {
                                                 aria-label={`Apagar ${quantityAndName} de vez, ${actionDetails}`}
                                                 disabled={pending}
                                                 onClick={() =>
-                                                    remove(
+                                                    setConfirmAction({
+                                                        title: `Apagar ${exclusao.nome} de vez?`,
+                                                        description: `Apagar permanentemente ${exclusao.quantidade} ${units}. Esta ação não pode ser desfeita.`,
+                                                        confirmLabel: 'Apagar de vez',
                                                         url,
-                                                        `Apagar de vez ${exclusao.quantidade} ${units} de ${exclusao.nome}? Esta ação é permanente.`,
-                                                        entryVisitOptions,
-                                                    )
+                                                        useEntryOptions: true,
+                                                    })
                                                 }
                                             >
                                                 Apagar de vez
@@ -164,6 +183,16 @@ export default function Index({ ambiente, exclusoes }: Props) {
                     })}
                 </ul>
             )}
+
+            <ConfirmSheet
+                open={confirmAction !== null}
+                onOpenChange={(open) => !open && setConfirmAction(null)}
+                title={confirmAction?.title ?? ''}
+                description={confirmAction?.description}
+                confirmLabel={confirmAction?.confirmLabel ?? 'Confirmar'}
+                pending={pending}
+                onConfirm={executeConfirm}
+            />
         </AppLayout>
     );
 }

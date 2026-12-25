@@ -96,6 +96,10 @@ if [[ -f "$banco" ]]; then
     mv "$backup.parcial" "$backup"
 fi
 
+if [[ -x "$destino/box" && -f "$banco" ]]; then
+    env -C "$destino" ./box box:backup --destino "$destino/backups" --manter 10 || true
+fi
+
 for parte in "${partes[@]}"; do
     if [[ -e "$destino/$parte" ]]; then
         mv "$destino/$parte" "$anterior/$parte"
@@ -111,6 +115,8 @@ systemctl --user enable --quiet "${servicos[@]}"
 systemctl --user start "${servicos[@]}"
 no_ar
 trap - ERR INT TERM
+
+env -C "$destino" ./box box:backup --destino "$destino/backups" --manter 10 || true
 
 rm -rf "$nova" "$anterior"
 find "$destino/backups" -name '*.sqlite' | sort -r | tail -n +11 | xargs -r -d '\n' rm --

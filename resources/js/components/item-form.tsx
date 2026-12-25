@@ -1,26 +1,37 @@
 import { Form } from '@inertiajs/react';
-import { Camera, ImagePlus, Trash2 } from 'lucide-react';
+import { Camera, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import ColorField from '@/components/color-field';
 import Field from '@/components/field';
 import PhotoCapture, { type PhotoCaptureHandle } from '@/components/photo-capture';
+import QuantityStepper from '@/components/quantity-stepper';
 import SelectField from '@/components/select-field';
+import TextareaField from '@/components/textarea-field';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { ESTADOS, type CategoriaView, type Item, type LugarView } from '@/types';
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { postJson } from '@/lib/http';
+import { ESTADOS, type CategoriaView, type Item, type LugarView, type OrganizadorView } from '@/types';
 
 interface Props {
+    ambienteId: number;
     action: string;
     method: 'post' | 'put';
     item?: Item;
+    defaultNome?: string;
+    retornarPara?: string | null;
     lugares: LugarView[];
     categorias: CategoriaView[];
     submitLabel: string;
     fotoInicial?: File | null;
     fotoUrl?: string | null;
+    allowSaveAndAddAnother?: boolean;
     onSuccess?: () => void;
 }
+
+type InlineKind = 'lugar' | 'organizador' | 'categoria';
 
 function putFileInInput(input: HTMLInputElement | null, file: File | null) {
     if (!input) {
@@ -34,35 +45,81 @@ function putFileInInput(input: HTMLInputElement | null, file: File | null) {
     input.files = transfer.files;
 }
 
+function mergeById<T extends { id: number; nome: string }>(base: T[], added: T[]): T[] {
+    const map = new Map<number, T>();
+    for (const entry of base) {
+        map.set(entry.id, entry);
+    }
+    for (const entry of added) {
+        if (!map.has(entry.id)) {
+            map.set(entry.id, entry);
+        }
+    }
+    return [...map.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+}
+
 export default function ItemForm({
+    ambienteId,
     action,
     method,
     item,
-    lugares,
-    categorias,
+    defaultNome = '',
+    retornarPara,
+    lugares: propLugares,
+    categorias: propCategorias,
     submitLabel,
     fotoInicial,
     fotoUrl,
+    allowSaveAndAddAnother = false,
     onSuccess,
 }: Props) {
     const initialLugar = String(item?.lugar_id ?? '');
     const initialOrganizador = String(item?.organizador_id ?? '');
     const initialCategoria = String(item?.categoria_id ?? '');
+
+    const [addedLugares, setAddedLugares] = useState<LugarView[]>([]);
+    const [addedOrganizadores, setAddedOrganizadores] = useState<Record<number, OrganizadorView[]>>({});
+    const [addedCategorias, setAddedCategorias] = useState<CategoriaView[]>([]);
+
+    const lugares = mergeById(propLugares, addedLugares).map((lugar) => ({
+        ...lugar,
+        organizadores: mergeById(lugar.organizadores, addedOrganizadores[lugar.id] ?? []),
+    }));
+    const categorias = mergeById(propCategorias, addedCategorias);
+
     const [usaBateria, setUsaBateria] = useState(item?.usa_bateria ?? false);
     const [lugarId, setLugarId] = useState(initialLugar);
     const [organizadorId, setOrganizadorId] = useState(initialOrganizador);
     const [categoriaId, setCategoriaId] = useState(initialCategoria);
+    const [quantidade, setQuantidade] = useState(item?.quantidade ?? 1);
     const [fotoPreview, setFotoPreview] = useState<string | null>(null);
     const [removerFoto, setRemoverFoto] = useState(false);
+    const [formEpoch, setFormEpoch] = useState(0);
+
+    const [inlineKind, setInlineKind] = useState<InlineKind | null>(null);
+    const [inlineNome, setInlineNome] = useState('');
+    const [inlineCor, setInlineCor] = useState<string | null>(null);
+    const [inlineError, setInlineError] = useState<string | null>(null);
+    const [inlinePending, setInlinePending] = useState(false);
+
+    const keepOpenRef = useRef(false);
+    const nomeInputRef = useRef<HTMLInputElement>(null);
     const photoCapture = useRef<PhotoCaptureHandle>(null);
     const fotoInputRef = useRef<HTMLInputElement>(null);
     const cameraButtonRef = useRef<HTMLButtonElement>(null);
     const galleryButtonRef = useRef<HTMLButtonElement>(null);
+
     const lugarSelecionado = lugares.find((lugar) => String(lugar.id) === lugarId);
     const organizadores = lugarSelecionado?.organizadores ?? [];
     const organizadorSelecionado = organizadores.find((organizador) => String(organizador.id) === organizadorId);
     const categoriaSelecionada = categorias.find((categoria) => String(categoria.id) === categoriaId);
     const preview = fotoPreview ?? (removerFoto ? null : (fotoUrl ?? null));
+
+    useEffect(() => {
+        if (item) {
+            setQuantidade(item.quantidade);
+        }
+    }, [item?.id, item?.quantidade]);
 
     useEffect(() => {
         if (!fotoInicial) {
@@ -93,20 +150,103 @@ export default function ItemForm({
         setRemoverFoto(Boolean(fotoUrl));
     }
 
+    function openInline(kind: InlineKind) {
+        setInlineKind(kind);
+        setInlineNome('');
+        setInlineCor(null);
+        setInlineError(null);
+    }
+
+    async function saveInline() {
+        if (!inlineKind || inlinePending) {
+            return;
+        }
+
+        const nome = inlineNome.trim();
+        if (!nome) {
+            setInlineError('Informe um nome.');
+            return;
+        }
+
+        setInlinePending(true);
+        setInlineError(null);
+
+        try {
+            if (inlineKind === 'lugar') {
+                const res = await postJson<LugarView>(`/app/ambientes/${ambienteId}/lugares`, {
+                    nome,
+                    cor: inlineCor,
+                });
+                if (!res.ok) {
+                    setInlineError(res.errors.nome ?? res.errors.cor ?? res.message);
+                    return;
+                }
+                setAddedLugares((prev) => [...prev, res.data]);
+                setLugarId(String(res.data.id));
+                setOrganizadorId('');
+                setInlineKind(null);
+            } else if (inlineKind === 'organizador' && lugarId) {
+                const numericLugarId = Number(lugarId);
+                const res = await postJson<OrganizadorView>(`/app/lugares/${numericLugarId}/organizadores`, {
+                    nome,
+                    cor: inlineCor,
+                });
+                if (!res.ok) {
+                    setInlineError(res.errors.nome ?? res.errors.cor ?? res.message);
+                    return;
+                }
+                setAddedOrganizadores((prev) => ({
+                    ...prev,
+                    [numericLugarId]: [...(prev[numericLugarId] ?? []), res.data],
+                }));
+                setOrganizadorId(String(res.data.id));
+                setInlineKind(null);
+            } else if (inlineKind === 'categoria') {
+                const res = await postJson<CategoriaView>(`/app/ambientes/${ambienteId}/categorias`, {
+                    nome,
+                    cor: inlineCor,
+                });
+                if (!res.ok) {
+                    setInlineError(res.errors.nome ?? res.errors.cor ?? res.message);
+                    return;
+                }
+                setAddedCategorias((prev) => [...prev, res.data]);
+                setCategoriaId(String(res.data.id));
+                setInlineKind(null);
+            }
+        } finally {
+            setInlinePending(false);
+        }
+    }
+
     return (
         <>
             <Form
+                key={formEpoch}
                 action={action}
                 method={method}
                 resetOnSuccess
                 onSuccess={() => {
+                    const keepOpen = keepOpenRef.current;
+                    keepOpenRef.current = false;
+
+                    putFileInInput(fotoInputRef.current, null);
+                    setFotoPreview(null);
+                    setRemoverFoto(false);
+
+                    if (keepOpen) {
+                        setUsaBateria(false);
+                        setQuantidade(1);
+                        setFormEpoch((value) => value + 1);
+                        window.setTimeout(() => nomeInputRef.current?.focus(), 20);
+                        return;
+                    }
+
                     setUsaBateria(item?.usa_bateria ?? false);
                     setLugarId(initialLugar);
                     setOrganizadorId(initialOrganizador);
                     setCategoriaId(initialCategoria);
-                    putFileInInput(fotoInputRef.current, null);
-                    setFotoPreview(null);
-                    setRemoverFoto(false);
+                    setQuantidade(item?.quantidade ?? 1);
                     onSuccess?.();
                 }}
                 className="flex flex-col gap-4"
@@ -114,9 +254,23 @@ export default function ItemForm({
                 {({ errors, processing }) => (
                     <>
                         {item && <input type="hidden" name="quantidade_original" value={item.quantidade} />}
+                        {retornarPara && <input type="hidden" name="retornar_para" value={retornarPara} />}
+
+                        <Field
+                            ref={nomeInputRef}
+                            label="Nome"
+                            name="nome"
+                            defaultValue={item?.nome ?? (formEpoch === 0 ? defaultNome : '')}
+                            error={errors.nome}
+                            maxLength={120}
+                            autoFocus={!item}
+                            placeholder="Ex.: Parafusadeira, Cabo USB-C…"
+                            required
+                        />
+
                         <div className="flex flex-col gap-2" role="group" aria-labelledby="item-foto-label">
                             <span id="item-foto-label" className="text-sm font-medium">
-                                Foto
+                                Foto <span className="text-muted-foreground font-normal">(opcional)</span>
                             </span>
                             {preview && (
                                 <img
@@ -168,67 +322,109 @@ export default function ItemForm({
                             <input ref={fotoInputRef} type="file" name="foto" accept="image/*" hidden />
                             {removerFoto && <input type="hidden" name="remover_foto" value="true" />}
                         </div>
-                        <Field
-                            label="Nome"
-                            name="nome"
-                            defaultValue={item?.nome}
-                            error={errors.nome}
-                            maxLength={120}
-                            required
-                        />
-                        <SelectField
-                            label="Lugar"
-                            name="lugar_id"
-                            value={lugarId}
-                            onChange={(event) => {
-                                setLugarId(event.target.value);
-                                setOrganizadorId('');
-                            }}
-                            options={[
-                                { value: '', label: 'Sem lugar' },
-                                ...lugares.map((lugar) => ({ value: lugar.id, label: lugar.nome })),
-                            ]}
-                            error={errors.lugar_id}
-                            cor={lugarSelecionado?.cor}
-                        />
-                        {organizadores.length > 0 && (
-                            <SelectField
-                                label="Organizador"
-                                name="organizador_id"
-                                value={organizadorId}
-                                onChange={(event) => setOrganizadorId(event.target.value)}
-                                options={[
-                                    { value: '', label: 'Sem organizador' },
-                                    ...organizadores.map((organizador) => ({
-                                        value: organizador.id,
-                                        label: organizador.nome,
-                                    })),
-                                ]}
-                                error={errors.organizador_id}
-                                cor={organizadorSelecionado?.cor}
-                            />
+
+                        <div className="flex flex-col gap-1">
+                            <div className="flex items-end gap-2">
+                                <div className="min-w-0 flex-1">
+                                    <SelectField
+                                        label="Lugar"
+                                        name="lugar_id"
+                                        value={lugarId}
+                                        onChange={(event) => {
+                                            setLugarId(event.target.value);
+                                            setOrganizadorId('');
+                                        }}
+                                        options={[
+                                            { value: '', label: 'Sem lugar' },
+                                            ...lugares.map((lugar) => ({ value: lugar.id, label: lugar.nome })),
+                                        ]}
+                                        error={errors.lugar_id}
+                                        cor={lugarSelecionado?.cor}
+                                    />
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    aria-label="Criar novo lugar"
+                                    title="Criar novo lugar"
+                                    onClick={() => openInline('lugar')}
+                                >
+                                    <Plus aria-hidden="true" />
+                                </Button>
+                            </div>
+                        </div>
+
+                        {lugarId && (
+                            <div className="flex items-end gap-2">
+                                <div className="min-w-0 flex-1">
+                                    <SelectField
+                                        label="Organizador"
+                                        name="organizador_id"
+                                        value={organizadorId}
+                                        onChange={(event) => setOrganizadorId(event.target.value)}
+                                        options={[
+                                            { value: '', label: 'Sem organizador' },
+                                            ...organizadores.map((organizador) => ({
+                                                value: organizador.id,
+                                                label: organizador.nome,
+                                            })),
+                                        ]}
+                                        error={errors.organizador_id}
+                                        cor={organizadorSelecionado?.cor}
+                                    />
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    aria-label="Criar novo organizador"
+                                    title="Criar novo organizador"
+                                    onClick={() => openInline('organizador')}
+                                >
+                                    <Plus aria-hidden="true" />
+                                </Button>
+                            </div>
                         )}
-                        <SelectField
-                            label="Categoria"
-                            name="categoria_id"
-                            value={categoriaId}
-                            onChange={(event) => setCategoriaId(event.target.value)}
-                            options={[
-                                { value: '', label: 'Sem categoria' },
-                                ...categorias.map((categoria) => ({ value: categoria.id, label: categoria.nome })),
-                            ]}
-                            error={errors.categoria_id}
-                            cor={categoriaSelecionada?.cor}
-                        />
-                        <div className="grid grid-cols-2 gap-3">
-                            <Field
+
+                        <div className="flex items-end gap-2">
+                            <div className="min-w-0 flex-1">
+                                <SelectField
+                                    label="Categoria"
+                                    name="categoria_id"
+                                    value={categoriaId}
+                                    onChange={(event) => setCategoriaId(event.target.value)}
+                                    options={[
+                                        { value: '', label: 'Sem categoria' },
+                                        ...categorias.map((categoria) => ({
+                                            value: categoria.id,
+                                            label: categoria.nome,
+                                        })),
+                                    ]}
+                                    error={errors.categoria_id}
+                                    cor={categoriaSelecionada?.cor}
+                                />
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                aria-label="Criar nova categoria"
+                                title="Criar nova categoria"
+                                onClick={() => openInline('categoria')}
+                            >
+                                <Plus aria-hidden="true" />
+                            </Button>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <QuantityStepper
                                 label="Quantidade"
                                 name="quantidade"
-                                type="number"
-                                min={1}
-                                defaultValue={item?.quantidade ?? 1}
+                                value={quantidade}
+                                onChange={setQuantidade}
+                                disabled={processing}
                                 error={errors.quantidade}
-                                required
                             />
                             <SelectField
                                 label="Estado"
@@ -238,12 +434,16 @@ export default function ItemForm({
                                 error={errors.estado}
                             />
                         </div>
-                        <Field
+
+                        <TextareaField
                             label="Observações"
                             name="observacoes"
                             defaultValue={item?.observacoes ?? ''}
                             error={errors.observacoes}
+                            maxLength={1000}
+                            placeholder="Marca, voltagem, detalhes úteis para buscar depois…"
                         />
+
                         <div className="flex min-h-11 items-center gap-3">
                             <Checkbox
                                 id="usa_bateria"
@@ -261,6 +461,7 @@ export default function ItemForm({
                                 label="Carregar a cada (dias)"
                                 name="intervalo_carga_dias"
                                 type="number"
+                                inputMode="numeric"
                                 min={1}
                                 max={365}
                                 defaultValue={item?.intervalo_carga_dias ?? 30}
@@ -268,13 +469,87 @@ export default function ItemForm({
                                 required
                             />
                         )}
-                        <Button type="submit" size="lg" disabled={processing} className="w-full">
-                            {submitLabel}
-                        </Button>
+
+                        <div className="flex flex-col gap-2 pt-1">
+                            <Button
+                                type="submit"
+                                size="lg"
+                                variant="brand"
+                                disabled={processing}
+                                className="w-full"
+                                onClick={() => {
+                                    keepOpenRef.current = false;
+                                }}
+                            >
+                                {processing && !keepOpenRef.current ? 'Salvando…' : submitLabel}
+                            </Button>
+                            {allowSaveAndAddAnother && (
+                                <Button
+                                    type="submit"
+                                    size="lg"
+                                    variant="outline"
+                                    disabled={processing}
+                                    className="w-full"
+                                    onClick={() => {
+                                        keepOpenRef.current = true;
+                                    }}
+                                >
+                                    {processing && keepOpenRef.current ? 'Salvando…' : 'Salvar e adicionar outro'}
+                                </Button>
+                            )}
+                        </div>
                     </>
                 )}
             </Form>
+
             <PhotoCapture ref={photoCapture} onSave={applyPhoto} />
+
+            <Sheet open={inlineKind !== null} onOpenChange={(open) => !inlinePending && !open && setInlineKind(null)}>
+                <SheetContent>
+                    <SheetHeader>
+                        <SheetTitle>
+                            {inlineKind === 'lugar'
+                                ? 'Novo lugar'
+                                : inlineKind === 'organizador'
+                                  ? `Novo organizador em ${lugarSelecionado?.nome ?? 'lugar'}`
+                                  : 'Nova categoria'}
+                        </SheetTitle>
+                        <SheetDescription>Crie agora sem perder o que você já preencheu.</SheetDescription>
+                    </SheetHeader>
+                    <SheetBody className="flex flex-col gap-4">
+                        <Field
+                            label="Nome"
+                            name="inline_nome"
+                            value={inlineNome}
+                            onChange={(event) => setInlineNome(event.target.value)}
+                            error={inlineError ?? undefined}
+                            maxLength={60}
+                            autoFocus
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    void saveInline();
+                                }
+                            }}
+                        />
+                        <ColorField name="inline_cor" defaultValue={inlineCor} onChange={setInlineCor} />
+                        <div className="flex flex-col gap-2 pt-1">
+                            <Button type="button" size="lg" disabled={inlinePending} onClick={() => void saveInline()}>
+                                {inlinePending ? 'Criando…' : 'Criar e selecionar'}
+                            </Button>
+                            <Button
+                                type="button"
+                                size="lg"
+                                variant="outline"
+                                disabled={inlinePending}
+                                onClick={() => setInlineKind(null)}
+                            >
+                                Cancelar
+                            </Button>
+                        </div>
+                    </SheetBody>
+                </SheetContent>
+            </Sheet>
         </>
     );
 }

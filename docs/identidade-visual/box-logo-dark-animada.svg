@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 155 64" fill="none">
+    <style>
+        @keyframes body-bounce {
+            0%, 12%, 44%, 100% { transform: scale(1, 1); }
+            18% { transform: scale(1.04, 0.955); }
+            25% { transform: scale(0.98, 1.03); }
+            32% { transform: scale(1.008, 0.994); }
+        }
+        @keyframes flap-left {
+            0%, 13%, 84%, 100% { transform: rotate(0deg); }
+            22% { transform: rotate(-12deg); }
+            30%, 74% { transform: rotate(-8deg); }
+        }
+        @keyframes flap-right {
+            0%, 13%, 84%, 100% { transform: rotate(0deg); }
+            22% { transform: rotate(12deg); }
+            30%, 74% { transform: rotate(8deg); }
+        }
+        @keyframes photo-peek {
+            0%, 14%, 84%, 100% { transform: translateY(0.6px) rotate(-3.5deg) scale(0.99); }
+            24% { transform: translateY(-2.4px) rotate(-6deg) scale(1.035); }
+            32%, 70% { transform: translateY(-1.6px) rotate(-4.8deg) scale(1.015); }
+        }
+        @keyframes photo-shutter {
+            0%, 21%, 35%, 100% { opacity: 0; transform: translateX(-14px) skewX(-18deg); }
+            25% { opacity: 0.72; }
+            33% { opacity: 0; transform: translateX(26px) skewX(-18deg); }
+        }
+        @keyframes sparkle {
+            0%, 20%, 42%, 100% { opacity: 0; transform: scale(0.2) rotate(-35deg); }
+            27% { opacity: 1; transform: scale(1.1) rotate(8deg); }
+            34% { opacity: 0.85; transform: scale(0.9) rotate(22deg); }
+        }
+        @keyframes corners {
+            0%, 13%, 84%, 100% { opacity: 0.42; transform: scale(1); }
+            22%, 32% { opacity: 0.85; transform: scale(0.975); }
+            48% { opacity: 0.52; transform: scale(0.992); }
+            54%, 73% { opacity: 1; transform: scale(0.968); }
+        }
+        @keyframes laser {
+            0%, 50% { opacity: 0; transform: translateY(0px); }
+            54% { opacity: 1; transform: translateY(0px); }
+            70% { opacity: 1; transform: translateY(18px); }
+            74%, 100% { opacity: 0; transform: translateY(18px); }
+        }
+        @keyframes qr-lock {
+            0%, 68%, 80%, 100% { opacity: 0; }
+            73% { opacity: 0.22; }
+        }
+        .body { transform-origin: 32px 52px; animation: body-bounce 5.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+        .flap-l { transform-origin: 15.5px 29.2px; animation: flap-left 5.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+        .flap-r { transform-origin: 48.5px 29.2px; animation: flap-right 5.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+        .photo { transform-origin: 32px 26px; animation: photo-peek 5.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+        .shutter { animation: photo-shutter 5.8s ease-out infinite; }
+        .sparkle { transform-origin: 46.2px 13.8px; animation: sparkle 5.8s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+        .corners { transform-origin: 32px 32px; animation: corners 5.8s ease-in-out infinite; }
+        .laser { animation: laser 5.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+        .qr-lock { animation: qr-lock 5.8s ease-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+            .body, .flap-l, .flap-r, .photo, .shutter, .sparkle, .corners, .laser, .qr-lock { animation: none !important; }
+            .shutter, .sparkle, .laser, .qr-lock { opacity: 0 !important; }
+            .photo { transform: translateY(-0.8px) rotate(-4.5deg) !important; }
+        }
+    </style>
+    <defs>
+        <linearGradient id="bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fde047" />
+            <stop offset="100%" stop-color="#eab308" />
+        </linearGradient>
+        <linearGradient id="box" x1="32" y1="28.5" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#282830" />
+            <stop offset="32%" stop-color="#1c1c22" />
+            <stop offset="100%" stop-color="#121216" />
+        </linearGradient>
+        <linearGradient id="cavity" x1="32" y1="22" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#09090b" />
+            <stop offset="100%" stop-color="#000000" />
+        </linearGradient>
+        <linearGradient id="sky" x1="32" y1="10" x2="32" y2="26" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fffbeb" />
+            <stop offset="100%" stop-color="#fde68a" />
+        </linearGradient>
+        <linearGradient id="laser" x1="32" y1="25" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#facc15" stop-opacity="0" />
+            <stop offset="55%" stop-color="#facc15" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#fef08a" stop-opacity="0.98" />
+        </linearGradient>
+        <clipPath id="pocket">
+            <rect x="6" y="3" width="52" height="26.5" />
+        </clipPath>
+        <clipPath id="photo">
+            <rect x="22.2" y="11.2" width="19.6" height="14.2" rx="1.6" />
+        </clipPath>
+        <clipPath id="box-front">
+            <path d="M 17 28.5 H 47 A 2 2 0 0 1 49 30.5 V 47 A 5 5 0 0 1 44 52 H 20 A 5 5 0 0 1 15 47 V 30.5 A 2 2 0 0 1 17 28.5 Z" />
+        </clipPath>
+    </defs>
+
+    <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" />
+    <rect x="2.6" y="2.6" width="58.8" height="58.8" rx="14.4" stroke="#fef9c3" stroke-opacity="0.58" stroke-width="1.2" />
+
+    <g class="corners" stroke="#18181b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.42">
+        <path d="M 7.5 14 V 10.5 A 3 3 0 0 1 10.5 7.5 H 14" />
+        <path d="M 50 7.5 H 53.5 A 3 3 0 0 1 56.5 10.5 V 14" />
+        <path d="M 7.5 50 V 53.5 A 3 3 0 0 0 10.5 56.5 H 14" />
+        <path d="M 50 56.5 H 53.5 A 3 3 0 0 0 56.5 53.5 V 50" />
+    </g>
+
+    <g class="body">
+        <path d="M 19.5 22.5 L 21.2 19.5 H 42.8 L 44.5 22.5 Z" fill="#3f3f46" />
+        <path d="M 15.2 29.5 L 19.5 22.5 H 44.5 L 48.8 29.5 Z" fill="url(#cavity)" />
+
+        <g clip-path="url(#pocket)">
+            <g class="photo">
+                <rect x="20" y="9" width="24" height="21.5" rx="3" fill="#faf7f0" stroke="#141418" stroke-opacity="0.18" stroke-width="0.7" />
+                <g clip-path="url(#photo)">
+                    <rect x="22.2" y="11.2" width="19.6" height="14.2" fill="url(#sky)" />
+                    <circle cx="37.4" cy="14.8" r="2.15" fill="#f59e0b" />
+                    <path d="M 30.8 25.4 L 36.2 19.2 L 42.2 25.4 Z" fill="#52525b" />
+                    <path d="M 21.8 25.4 L 28.5 16.8 L 35.4 25.4 Z" fill="#18181b" />
+                        <rect class="shutter" x="24" y="10" width="5.5" height="17" fill="#ffffff" opacity="0" />
+                </g>
+            </g>
+        </g>
+        <path class="sparkle" d="M 46.2 10.9 L 47.1 12.9 L 49.1 13.8 L 47.1 14.7 L 46.2 16.7 L 45.3 14.7 L 43.3 13.8 L 45.3 12.9 Z" fill="#ffffff" opacity="0" />
+
+        <path class="flap-l" d="M 16.8 30.8 L 9.2 26.6 L 11.6 20.6 L 19.5 22.5 L 15.2 29.2 Z" fill="#34343d" />
+        <path class="flap-r" d="M 47.2 30.8 L 54.8 26.6 L 52.4 20.6 L 44.5 22.5 L 48.8 29.2 Z" fill="#24242b" />
+
+        <path d="M 17 28.5 H 47 A 2 2 0 0 1 49 30.5 V 47 A 5 5 0 0 1 44 52 H 20 A 5 5 0 0 1 15 47 V 30.5 A 2 2 0 0 1 17 28.5 Z" fill="url(#box)" />
+        <line x1="17" y1="29.4" x2="47" y2="29.4" stroke="#52525b" stroke-opacity="0.72" stroke-width="1.2" stroke-linecap="round" />
+
+        <g fill="#facc15">
+            <path fill-rule="evenodd" d="M 23.9 31 H 28.9 A 1.2 1.2 0 0 1 30.1 32.2 V 37.2 A 1.2 1.2 0 0 1 28.9 38.4 H 23.9 A 1.2 1.2 0 0 1 22.7 37.2 V 32.2 A 1.2 1.2 0 0 1 23.9 31 Z M 24.4 32.7 V 36.7 H 28.4 V 32.7 Z" />
+            <rect x="25.3" y="33.6" width="2.2" height="2.2" rx="0.45" />
+            <path fill-rule="evenodd" d="M 35.1 31 H 40.1 A 1.2 1.2 0 0 1 41.3 32.2 V 37.2 A 1.2 1.2 0 0 1 40.1 38.4 H 35.1 A 1.2 1.2 0 0 1 33.9 37.2 V 32.2 A 1.2 1.2 0 0 1 35.1 31 Z M 35.6 32.7 V 36.7 H 39.6 V 32.7 Z" />
+            <rect x="36.5" y="33.6" width="2.2" height="2.2" rx="0.45" />
+            <path fill-rule="evenodd" d="M 23.9 42.2 H 28.9 A 1.2 1.2 0 0 1 30.1 43.4 V 48.4 A 1.2 1.2 0 0 1 28.9 49.6 H 23.9 A 1.2 1.2 0 0 1 22.7 48.4 V 43.4 A 1.2 1.2 0 0 1 23.9 42.2 Z M 24.4 43.9 V 47.9 H 28.4 V 43.9 Z" />
+            <rect x="25.3" y="44.8" width="2.2" height="2.2" rx="0.45" />
+            <rect x="31" y="32.2" width="2" height="2" rx="0.45" />
+            <rect x="31" y="35.8" width="2" height="2" rx="0.45" />
+            <rect x="25.3" y="39.3" width="2.2" height="2" rx="0.45" />
+            <rect x="31" y="39.3" width="2.2" height="2.2" rx="0.5" />
+            <rect x="34.4" y="39.3" width="2.2" height="2.2" rx="0.5" />
+            <rect x="39" y="39.3" width="2.3" height="2.2" rx="0.5" />
+            <rect x="31" y="43.1" width="2" height="2.2" rx="0.45" />
+            <rect x="34.4" y="42.8" width="2.3" height="2.3" rx="0.5" />
+            <rect x="39" y="42.8" width="2.3" height="2.3" rx="0.5" />
+            <rect x="36.7" y="45.1" width="2.3" height="2.3" rx="0.5" />
+            <rect x="31" y="47.3" width="2.1" height="2.3" rx="0.5" />
+            <rect x="34.4" y="47.3" width="2.2" height="2.3" rx="0.5" />
+            <rect x="39" y="47.3" width="2.3" height="2.3" rx="0.5" />
+        </g>
+        <g clip-path="url(#box-front)">
+            <path class="qr-lock" d="M 17 28.5 H 47 A 2 2 0 0 1 49 30.5 V 47 A 5 5 0 0 1 44 52 H 20 A 5 5 0 0 1 15 47 V 30.5 A 2 2 0 0 1 17 28.5 Z" fill="#facc15" opacity="0" />
+            <g class="laser" opacity="0">
+                <rect x="18" y="24.8" width="28" height="7" fill="url(#laser)" />
+                <rect x="18.5" y="31.5" width="27" height="0.9" rx="0.45" fill="#facc15" opacity="0.35" />
+                <rect x="18.5" y="30.4" width="27" height="1.5" rx="0.75" fill="#fef08a" />
+            </g>
+        </g>
+    </g>
+
+    <g fill="#faf7f0" aria-label="box">
+        <path d="M88.582 46.2416Q86.512 46.2416 84.948 45.321600000000004Q83.38399999999999 44.4016 82.34899999999999 42.5846Q81.314 40.7676 80.80799999999999 38.0996H80.48599999999999V45.5976H74.0V37.0416V13.397599999999997H81.452V20.5276Q81.452 21.7696 81.33699999999999 23.1956Q81.222 24.6216 81.01499999999999 26.1396Q80.80799999999999 27.6576 80.532 29.2216H80.946Q81.36 26.1856 82.418 24.299599999999998Q83.476 22.4136 85.132 21.5396Q86.788 20.6656 88.904 20.6656Q91.618 20.6656 93.619 22.0456Q95.61999999999999 23.4256 96.72399999999999 26.1856Q97.82799999999999 28.9456 97.82799999999999 33.1316Q97.82799999999999 37.5936 96.60899999999998 40.491600000000005Q95.38999999999999 43.3896 93.297 44.8156Q91.204 46.2416 88.582 46.2416ZM85.96 40.3076Q87.33999999999999 40.3076 88.30599999999998 39.4106Q89.27199999999999 38.5136 89.77799999999999 37.0186Q90.28399999999999 35.5236 90.28399999999999 33.7296Q90.28399999999999 31.9356 89.82399999999998 30.3716Q89.36399999999999 28.8076 88.398 27.8416Q87.43199999999999 26.8756 85.96 26.8756Q85.31599999999999 26.8756 84.649 27.1056Q83.982 27.3356 83.407 27.8186Q82.832 28.3016 82.37199999999999 29.0606Q81.91199999999999 29.8196 81.636 30.9006Q81.36 31.9816 81.36 33.361599999999996V33.6836Q81.36 35.3856 81.751 36.6276Q82.142 37.8696 82.786 38.697599999999994Q83.42999999999999 39.5256 84.258 39.9166Q85.086 40.3076 85.96 40.3076Z" />
+        <path d="M110.52399999999999 46.2416Q107.02799999999999 46.2416 104.314 44.8386Q101.6 43.4356 100.082 40.6066Q98.564 37.7776 98.564 33.4996Q98.564 29.0376 100.151 26.2086Q101.738 23.3796 104.475 22.0226Q107.21199999999999 20.6656 110.66199999999999 20.6656Q114.25 20.6656 116.941 22.0686Q119.63199999999999 23.4716 121.12699999999998 26.3006Q122.62199999999999 29.1296 122.62199999999999 33.4536Q122.62199999999999 37.9156 121.035 40.7446Q119.448 43.5736 116.71099999999998 44.9076Q113.97399999999999 46.2416 110.52399999999999 46.2416ZM110.708 40.7676Q112.13399999999999 40.7676 113.1 39.9626Q114.06599999999999 39.1576 114.57199999999999 37.5936Q115.07799999999999 36.0296 115.07799999999999 33.867599999999996Q115.07799999999999 31.4756 114.52599999999998 29.8426Q113.97399999999999 28.209600000000002 112.939 27.3356Q111.904 26.4616 110.43199999999999 26.4616Q109.05199999999999 26.4616 108.08599999999998 27.2666Q107.11999999999999 28.0716 106.61399999999999 29.6356Q106.10799999999999 31.1996 106.10799999999999 33.4076Q106.10799999999999 36.9036 107.327 38.8356Q108.54599999999999 40.7676 110.708 40.7676Z" />
+        <path d="M122.53 45.5976 130.166 33.4076 122.622 21.3096H131.27L134.812 29.1756H135.042L138.49200000000002 21.3096H147.048L139.734 33.4076L147.14000000000001 45.5976H138.354L134.996 37.8696H134.812L131.086 45.5976Z" />
+    </g>
+</svg>

@@ -4,9 +4,9 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::http::handlers::itens::foto_url;
+use crate::http::handlers::itens::foto_miniatura_url;
 use crate::models::{Ambiente, AmbientePolicy, Item, ItemExclusao, MotivoExclusao, User};
-use crate::support::lixeira;
+use crate::support::{lixeira, toast};
 
 #[derive(Serialize)]
 struct ExclusaoView {
@@ -24,7 +24,7 @@ impl ExclusaoView {
         Ok(Self {
             id: exclusao.id,
             nome: exclusao.item.nome.clone(),
-            foto: foto_url(&exclusao.item)?,
+            foto: foto_miniatura_url(&exclusao.item)?,
             quantidade: exclusao.quantidade,
             motivo: exclusao.motivo,
             excluido_em: exclusao.created_at,
@@ -54,6 +54,8 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, ambiente: Ambient
     user.authorize(AmbientePolicy::view, &ambiente).await?;
     let filtro = ItemExclusao::em_ambiente_ativo() & ItemExclusao::item.exists_where(Item::ambiente_id.eq(ambiente.id));
     lixeira::apagar_exclusoes(filtro).await?;
+
+    toast::flash("Lixeira esvaziada.")?;
 
     Ok(Redirect::back().with("status", "Lixeira esvaziada."))
 }

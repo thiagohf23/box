@@ -5,7 +5,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Ambiente, AmbientePolicy, ItemExclusao, User};
+use crate::models::{Ambiente, AmbientePolicy, ItemAnexo, ItemExclusao, User};
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -28,6 +28,8 @@ pub struct Item {
     pub observacoes: Option<String>,
     #[serde(skip_serializing)]
     pub foto: Option<String>,
+    #[serde(skip_serializing)]
+    pub foto_miniatura: Option<String>,
     #[default]
     pub quantidade: i64,
     #[default]
@@ -45,6 +47,8 @@ pub struct Item {
 
     #[has_many]
     pub exclusoes: HasMany<ItemExclusao>,
+    #[has_many]
+    pub anexos: HasMany<ItemAnexo>,
 }
 
 impl Item {
@@ -76,6 +80,10 @@ impl Item {
 
     pub fn carga_vencida(&self) -> bool {
         self.proxima_carga_em().is_some_and(|data| data.is_past())
+    }
+
+    pub fn precisa_carregar(&self) -> bool {
+        self.carga_vencida() || self.carga_pendente()
     }
 
     pub fn precisa_de_alerta(&self) -> bool {

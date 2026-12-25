@@ -1,3 +1,5 @@
+pub mod backup;
+
 use laravel::schedule::{self, Schedule};
 
 use crate::jobs::{LimparLixeira, VerificarBaterias};

@@ -1,40 +1,42 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { BatteryWarning, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
 import ColorDot from '@/components/color-dot';
 import ColorField from '@/components/color-field';
+import ConfirmSheet from '@/components/confirm-sheet';
 import Field from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout';
 import { deadline, useTrashActions } from '@/lib/trash';
-import type { Ambiente, AmbienteExcluido } from '@/types';
+import type { AmbienteExcluido, AmbienteResumo } from '@/types';
 
 interface Props {
-    ambientes: Ambiente[];
+    ambientes: AmbienteResumo[];
     excluidos: AmbienteExcluido[];
 }
 
 export default function Index({ ambientes, excluidos }: Props) {
     const [colorKey, setColorKey] = useState(0);
-    const { status, statusRef, pending, entryVisitOptions, clearMissingEntry } = useTrashActions(
-        'O Ambiente já saiu da lixeira.',
-    );
+    const [toPurge, setToPurge] = useState<AmbienteExcluido | null>(null);
+    const { pending, entryVisitOptions, clearMissingEntry } = useTrashActions('O Ambiente já saiu da lixeira.');
+
+    function confirmPurge() {
+        if (!toPurge || pending) {
+            return;
+        }
+        router.delete(`/app/ambientes-excluidos/${toPurge.id}`, {
+            ...entryVisitOptions,
+            data: { excluido_em: toPurge.excluido_em },
+            onSuccess: () => setToPurge(null),
+        });
+    }
 
     return (
         <AppLayout title="Ambientes" description="Escolha onde guardar e organizar suas coisas.">
             <Head title="Ambientes" />
-            {status && (
-                <p
-                    ref={statusRef}
-                    role="status"
-                    tabIndex={-1}
-                    className="bg-ok/10 scroll-mt-16 rounded-lg px-3 py-2 text-sm font-medium outline-none"
-                >
-                    {status}
-                </p>
-            )}
+
             {ambientes.length === 0 ? (
                 <p className="text-muted-foreground text-sm">
                     {excluidos.length > 0
@@ -49,12 +51,28 @@ export default function Index({ ambientes, excluidos }: Props) {
                                 href={`/app/ambientes/${ambiente.id}/itens`}
                                 className="hover:bg-muted focus-visible:ring-ring/50 flex min-h-16 items-center justify-between gap-3 px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-inset"
                             >
-                                <span className="flex min-w-0 flex-col">
+                                <span className="flex min-w-0 flex-col gap-0.5">
                                     <span className="flex min-w-0 items-center gap-2 text-base font-medium">
                                         <ColorDot cor={ambiente.cor} />
                                         <span className="truncate">{ambiente.nome}</span>
                                     </span>
-                                    <span className="text-muted-foreground text-sm">{ambiente.tipo}</span>
+                                    <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+                                        <span>{ambiente.tipo}</span>
+                                        <span aria-hidden="true">·</span>
+                                        <span>
+                                            {ambiente.itens_count} {ambiente.itens_count === 1 ? 'item' : 'itens'}
+                                        </span>
+                                        {ambiente.alertas_bateria_count > 0 && (
+                                            <>
+                                                <span aria-hidden="true">·</span>
+                                                <span className="text-alert inline-flex items-center gap-1 font-medium">
+                                                    <BatteryWarning className="size-3.5" aria-hidden="true" />
+                                                    {ambiente.alertas_bateria_count}{' '}
+                                                    {ambiente.alertas_bateria_count === 1 ? 'bateria' : 'baterias'}
+                                                </span>
+                                            </>
+                                        )}
+                                    </span>
                                 </span>
                                 <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
                             </Link>
@@ -62,6 +80,7 @@ export default function Index({ ambientes, excluidos }: Props) {
                     ))}
                 </ul>
             )}
+
             <Card>
                 <CardHeader>
                     <CardTitle>Novo Ambiente</CardTitle>
@@ -83,14 +102,15 @@ export default function Index({ ambientes, excluidos }: Props) {
                                 <Field label="Nome" name="nome" error={errors.nome} maxLength={60} required />
                                 <Field label="Tipo" name="tipo" error={errors.tipo} maxLength={40} required />
                                 <ColorField key={colorKey} name="cor" error={errors.cor} />
-                                <Button type="submit" size="lg" disabled={processing}>
-                                    Criar Ambiente
+                                <Button type="submit" size="lg" variant="brand" disabled={processing}>
+                                    {processing ? 'Criando…' : 'Criar Ambiente'}
                                 </Button>
                             </>
                         )}
                     </Form>
                 </CardContent>
             </Card>
+
             {excluidos.length > 0 && (
                 <section aria-labelledby="ambientes-na-lixeira" className="flex flex-col gap-3">
                     <h2 id="ambientes-na-lixeira" className="text-lg font-semibold">
@@ -129,18 +149,7 @@ export default function Index({ ambientes, excluidos }: Props) {
                                                 variant="destructive"
                                                 aria-label={`Apagar ${ambiente.nome} de vez`}
                                                 disabled={pending}
-                                                onClick={() => {
-                                                    if (
-                                                        window.confirm(
-                                                            `Apagar de vez o Ambiente ${ambiente.nome}? Esta ação é permanente.`,
-                                                        )
-                                                    ) {
-                                                        router.delete(`/app/ambientes-excluidos/${ambiente.id}`, {
-                                                            ...entryVisitOptions,
-                                                            data: { excluido_em: ambiente.excluido_em },
-                                                        });
-                                                    }
-                                                }}
+                                                onClick={() => setToPurge(ambiente)}
                                             >
                                                 Apagar de vez
                                             </Button>
@@ -152,6 +161,16 @@ export default function Index({ ambientes, excluidos }: Props) {
                     </ul>
                 </section>
             )}
+
+            <ConfirmSheet
+                open={toPurge !== null}
+                onOpenChange={(open) => !open && setToPurge(null)}
+                title={toPurge ? `Apagar "${toPurge.nome}" de vez?` : ''}
+                description="Esta ação é permanente e apaga todos os itens e fotos deste Ambiente."
+                confirmLabel="Apagar de vez"
+                pending={pending}
+                onConfirm={confirmPurge}
+            />
         </AppLayout>
     );
 }

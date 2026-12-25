@@ -1,6 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { Box } from 'lucide-react';
 
+import BoxLogo from '@/components/box-logo';
 import Field from '@/components/field';
 import PasskeyLogin from '@/components/passkey-login';
 import { Button } from '@/components/ui/button';
@@ -17,12 +17,10 @@ export default function Login() {
                     <div className="flex justify-center">
                         <Link
                             href="/"
-                            className="focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-lg px-2 py-1 font-semibold tracking-tight outline-none focus-visible:ring-3"
+                            aria-label="box — Página inicial"
+                            className="focus-visible:ring-ring/50 inline-flex items-center rounded-xl px-2 py-1 outline-none focus-visible:ring-3"
                         >
-                            <span className="bg-primary text-primary-foreground flex size-7 items-center justify-center rounded-lg">
-                                <Box className="size-4" aria-hidden="true" />
-                            </span>
-                            <span className="text-base">box</span>
+                            <BoxLogo size="lg" layout="stacked" animation="loop" />
                         </Link>
                     </div>
 
