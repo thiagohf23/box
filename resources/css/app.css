@@ -538,3 +538,23 @@
         transform: translateY(-0.5px) rotate(-4deg) !important;
     }
 }
+
+@keyframes photo-settle {
+    from {
+        transform: scale(1.14);
+    }
+    to {
+        transform: scale(1);
+    }
+}
+
+/* The frames use overflow-clip: overflow-hidden would become the scroller that view() tracks. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .photo-settle {
+            animation: photo-settle linear both;
+            animation-timeline: view();
+            animation-range: entry 0% cover 50%;
+        }
+    }
+}

@@ -14,15 +14,20 @@ import {
     MotionConfig,
     domAnimation,
     m,
+    useMotionValue,
     useReducedMotion,
     useScroll,
     useSpring,
     useTransform,
+    type MotionValue,
 } from 'motion/react';
 import { useRef } from 'react';
 
 import BoxLogo from '@/components/box-logo';
 import HeroBoxAnimation from '@/components/hero-box-animation';
+import ItemFinderDemo from '@/components/item-finder-demo';
+import ScrollToTop from '@/components/scroll-to-top';
+import ThemeToggle from '@/components/theme-toggle';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -102,18 +107,18 @@ const FEATURES: Feature[] = [
 
 const STEPS = [
     {
-        number: '01',
+        number: '1',
         title: 'Crie um ambiente',
         description: 'Separe seus espaços, como Casa ou Garagem, e organize os lugares e caixas onde guarda tudo.',
     },
     {
-        number: '02',
+        number: '2',
         title: 'Cadastre em segundos',
         description:
             'Informe o nome, escolha onde ficou e adicione uma foto opcional — ou salve vários itens em sequência.',
     },
     {
-        number: '03',
+        number: '3',
         title: 'Encontre e movimente fácil',
         description: 'Busque pelo celular ou computador, ajuste quantidades e mova itens de lugar em poucos toques.',
     },
@@ -122,16 +127,72 @@ const STEPS = [
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
 const REVEAL_VIEWPORT = { once: true, amount: 'some' } as const;
 
+function Step({
+    step,
+    index,
+    progress,
+}: {
+    step: (typeof STEPS)[number];
+    index: number;
+    progress: MotionValue<number>;
+}) {
+    const isLast = index === STEPS.length - 1;
+    const segment = 1 / (STEPS.length - 1);
+    const start = index * segment;
+    const reached = useTransform(progress, [start - 0.1, start], [0, 1]);
+    const line = useTransform(progress, [start, start + segment], [0, 1]);
+
+    return (
+        <li className="relative flex gap-4 sm:flex-col">
+            {!isLast && (
+                <>
+                    <span aria-hidden="true" className="bg-border absolute top-9 -bottom-8 left-[17px] w-0.5 sm:hidden">
+                        <m.span style={{ scaleY: line }} className="bg-brand block size-full origin-top" />
+                    </span>
+                    <span
+                        aria-hidden="true"
+                        className="bg-border absolute top-[17px] -right-6 left-9 hidden h-0.5 sm:block"
+                    >
+                        <m.span style={{ scaleX: line }} className="bg-brand block size-full origin-left" />
+                    </span>
+                </>
+            )}
+            <span className="bg-background ring-border relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-semibold ring-2">
+                {step.number}
+                <m.span
+                    aria-hidden="true"
+                    style={{ opacity: reached }}
+                    className="bg-brand text-brand-foreground absolute inset-0 flex items-center justify-center"
+                >
+                    {step.number}
+                </m.span>
+            </span>
+            <div className="flex flex-col gap-1.5 pt-1.5 sm:pt-0 sm:pr-4">
+                <h3 className="text-base leading-snug font-medium">{step.title}</h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">{step.description}</p>
+            </div>
+        </li>
+    );
+}
+
+function StepsTimeline({ reduced }: { reduced: boolean }) {
+    const ref = useRef<HTMLOListElement>(null);
+    const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.55'] });
+    const smooth = useSpring(scrollYProgress, { stiffness: 140, damping: 26, restDelta: 0.001 });
+    const complete = useMotionValue(1);
+
+    return (
+        <ol ref={ref} className="grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
+            {STEPS.map((step, index) => (
+                <Step key={step.number} step={step} index={index} progress={reduced ? complete : smooth} />
+            ))}
+        </ol>
+    );
+}
+
 function LandingContent() {
     const reduced = useReducedMotion() ?? false;
     const heroRef = useRef<HTMLElement>(null);
-
-    const { scrollYProgress } = useScroll();
-    const scrollProgress = useSpring(scrollYProgress, {
-        stiffness: 180,
-        damping: 28,
-        restDelta: 0.001,
-    });
 
     const { scrollYProgress: heroScroll } = useScroll({
         target: heroRef,
@@ -150,25 +211,24 @@ function LandingContent() {
                     >
                         <BoxLogo size="sm" animation="loop" />
                     </Link>
-                    <m.div
-                        whileHover={reduced ? undefined : { scale: 1.03 }}
-                        whileTap={reduced ? undefined : { scale: 0.97 }}
-                    >
-                        <Button asChild size="sm">
+                    <div className="flex items-center gap-1 sm:gap-2">
+                        <ThemeToggle />
+                        <Button
+                            asChild
+                            size="sm"
+                            className="motion-safe:hover:scale-[1.03] motion-safe:active:scale-[0.97]"
+                        >
                             <Link href="/login">Entrar</Link>
                         </Button>
-                    </m.div>
+                    </div>
                 </div>
-                {!reduced && (
-                    <m.div
-                        aria-hidden="true"
-                        style={{ scaleX: scrollProgress }}
-                        className="bg-foreground/75 absolute inset-x-0 bottom-0 h-[2px] origin-left"
-                    />
-                )}
             </header>
 
-            <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-16 px-4 py-10 sm:gap-24 sm:px-6 sm:py-16">
+            <main
+                id="conteudo"
+                tabIndex={-1}
+                className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-16 px-4 py-10 outline-none sm:gap-24 sm:px-6 sm:py-16"
+            >
                 <section
                     ref={heroRef}
                     aria-labelledby="hero-titulo"
@@ -208,18 +268,16 @@ function LandingContent() {
                             transition={{ duration: 0.5, delay: 0.22, ease: EASE_OUT_EXPO }}
                             className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center sm:gap-4"
                         >
-                            <m.div
-                                whileHover={reduced ? undefined : { scale: 1.02 }}
-                                whileTap={reduced ? undefined : { scale: 0.97 }}
-                                className="w-full sm:w-auto"
+                            <Button
+                                asChild
+                                size="lg"
+                                className="w-full motion-safe:hover:scale-[1.03] motion-safe:active:scale-[0.97] sm:w-auto"
                             >
-                                <Button asChild size="lg" className="w-full sm:w-auto">
-                                    <Link href="/login">
-                                        Entrar
-                                        <ArrowRight className="size-4" aria-hidden="true" />
-                                    </Link>
-                                </Button>
-                            </m.div>
+                                <Link href="/login">
+                                    Entrar
+                                    <ArrowRight className="size-4" aria-hidden="true" />
+                                </Link>
+                            </Button>
                             <p className="text-muted-foreground text-xs">O acesso é feito apenas por convite.</p>
                         </m.div>
                     </div>
@@ -232,6 +290,18 @@ function LandingContent() {
                     >
                         <HeroBoxAnimation />
                     </m.div>
+                </section>
+
+                <section aria-labelledby="procurar-titulo" className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-1.5">
+                        <h2 id="procurar-titulo" className="text-xl font-semibold tracking-tight sm:text-2xl">
+                            Procure o item, ache a caixa
+                        </h2>
+                        <p className="text-muted-foreground text-sm sm:text-base">
+                            Escolha um item e veja onde ele está guardado.
+                        </p>
+                    </div>
+                    <ItemFinderDemo />
                 </section>
 
                 <section aria-labelledby="como-funciona-titulo" className="flex flex-col gap-6">
@@ -249,44 +319,7 @@ function LandingContent() {
                             Em três passos simples, do que está guardado até encontrar na hora certa.
                         </p>
                     </m.div>
-                    <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        {STEPS.map((step, index) => (
-                            <m.li
-                                key={step.number}
-                                initial={reduced ? false : { opacity: 0, y: 24 }}
-                                whileInView={{ opacity: 1, y: 0 }}
-                                viewport={REVEAL_VIEWPORT}
-                                transition={
-                                    reduced
-                                        ? { duration: 0 }
-                                        : { duration: 0.5, delay: index * 0.1, ease: EASE_OUT_EXPO }
-                                }
-                                whileHover={reduced ? undefined : { y: -4 }}
-                                className="bg-card ring-foreground/10 flex flex-col gap-3 rounded-2xl p-5 ring-1"
-                            >
-                                <m.span
-                                    initial={reduced ? false : { scale: 0.7, rotate: -8, opacity: 0 }}
-                                    whileInView={{ scale: 1, rotate: 0, opacity: 1 }}
-                                    viewport={REVEAL_VIEWPORT}
-                                    transition={
-                                        reduced
-                                            ? { duration: 0 }
-                                            : {
-                                                  type: 'spring',
-                                                  stiffness: 320,
-                                                  damping: 16,
-                                                  delay: index * 0.1 + 0.12,
-                                              }
-                                    }
-                                    className="bg-muted text-foreground inline-flex w-fit rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold"
-                                >
-                                    {step.number}
-                                </m.span>
-                                <h3 className="text-base leading-snug font-medium">{step.title}</h3>
-                                <p className="text-muted-foreground text-sm leading-relaxed">{step.description}</p>
-                            </m.li>
-                        ))}
-                    </ol>
+                    <StepsTimeline reduced={reduced} />
                 </section>
 
                 <section aria-labelledby="recursos-titulo" className="flex flex-col gap-6">
@@ -348,6 +381,43 @@ function LandingContent() {
                     </div>
                 </section>
 
+                <section aria-labelledby="espacos-titulo" className="flex flex-col gap-6">
+                    <div className="flex flex-col gap-1.5">
+                        <h2 id="espacos-titulo" className="text-xl font-semibold tracking-tight sm:text-2xl">
+                            Feito para os espaços do dia a dia
+                        </h2>
+                        <p className="text-muted-foreground max-w-xl text-sm sm:text-base">
+                            Organize cada ambiente do seu jeito — das caixas da estante às ferramentas da garagem.
+                        </p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+                        {SPACES.map((space) => (
+                            <figure
+                                key={space.src}
+                                className="bg-card ring-foreground/10 flex flex-col overflow-clip rounded-2xl ring-1"
+                            >
+                                <div className="bg-muted aspect-[4/3] w-full overflow-clip">
+                                    <img
+                                        src={space.src}
+                                        alt={space.alt}
+                                        width={1152}
+                                        height={864}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="photo-settle h-full w-full object-cover"
+                                    />
+                                </div>
+                                <figcaption className="flex flex-col gap-1 p-4">
+                                    <span className="text-sm font-medium sm:text-base">{space.title}</span>
+                                    <span className="text-muted-foreground text-sm leading-relaxed">
+                                        {space.caption}
+                                    </span>
+                                </figcaption>
+                            </figure>
+                        ))}
+                    </div>
+                </section>
+
                 <m.section
                     aria-labelledby="acesso-titulo"
                     initial={reduced ? false : { opacity: 0, y: 24, scale: 0.98 }}
@@ -364,68 +434,26 @@ function LandingContent() {
                             Entre com e-mail e senha ou use digital ou Face ID no seu aparelho. Sem cadastro aberto.
                         </p>
                     </div>
-                    <m.div
-                        whileHover={reduced ? undefined : { scale: 1.03 }}
-                        whileTap={reduced ? undefined : { scale: 0.97 }}
-                        className="w-full shrink-0 sm:w-auto"
+                    <Button
+                        asChild
+                        size="lg"
+                        className="bg-background text-foreground hover:bg-background/90 w-full motion-safe:hover:scale-[1.03] motion-safe:active:scale-[0.97] sm:w-auto"
                     >
-                        <Button
-                            asChild
-                            size="lg"
-                            className="bg-background text-foreground hover:bg-background/90 w-full sm:w-auto"
-                        >
-                            <Link href="/login">
-                                Entrar
-                                <ArrowRight className="size-4" aria-hidden="true" />
-                            </Link>
-                        </Button>
-                    </m.div>
+                        <Link href="/login">
+                            Entrar
+                            <ArrowRight className="size-4" aria-hidden="true" />
+                        </Link>
+                    </Button>
                 </m.section>
-
-                <section aria-labelledby="espacos-titulo" className="flex flex-col gap-6">
-                    <div className="flex flex-col gap-1.5">
-                        <h2 id="espacos-titulo" className="text-xl font-semibold tracking-tight sm:text-2xl">
-                            Feito para os espaços do dia a dia
-                        </h2>
-                        <p className="text-muted-foreground max-w-xl text-sm sm:text-base">
-                            Organize cada ambiente do seu jeito — das caixas da estante às ferramentas da garagem.
-                        </p>
-                    </div>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
-                        {SPACES.map((space) => (
-                            <figure
-                                key={space.src}
-                                className="bg-card ring-foreground/10 flex flex-col overflow-hidden rounded-2xl ring-1"
-                            >
-                                <div className="bg-muted aspect-[4/3] w-full overflow-hidden">
-                                    <img
-                                        src={space.src}
-                                        alt={space.alt}
-                                        width={1152}
-                                        height={864}
-                                        loading="lazy"
-                                        decoding="async"
-                                        className="h-full w-full object-cover"
-                                    />
-                                </div>
-                                <figcaption className="flex flex-col gap-1 p-4">
-                                    <span className="text-sm font-medium sm:text-base">{space.title}</span>
-                                    <span className="text-muted-foreground text-sm leading-relaxed">
-                                        {space.caption}
-                                    </span>
-                                </figcaption>
-                            </figure>
-                        ))}
-                    </div>
-                </section>
             </main>
 
             <footer className="border-t">
-                <div className="text-muted-foreground mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div className="text-muted-foreground mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-6 text-xs sm:flex-row sm:items-center sm:justify-between sm:pr-20 sm:pl-6 xl:pr-6">
                     <BoxLogo size="xs" animation="hover" />
                     <span>Inventário visual · Acesso por convite</span>
                 </div>
             </footer>
+            <ScrollToTop focusId="conteudo" />
         </div>
     );
 }
