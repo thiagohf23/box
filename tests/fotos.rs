@@ -251,8 +251,14 @@ async fn a_photo_is_only_served_to_active_members(app: Application) -> laravel::
         .acting_as(&ana)
         .await
         .assert_ok()
-        .assert_header("content-type", "image/png")
+        .assert_header("content-type", "image/jpeg")
         .assert_header("cache-control", "private, max-age=3600");
+    app.get(format!("{url}?tamanho=thumb&v=abc"))
+        .acting_as(&ana)
+        .await
+        .assert_ok()
+        .assert_header("content-type", "image/jpeg")
+        .assert_header("cache-control", "private, max-age=31536000, immutable");
     app.get(&url).acting_as(&bia).await.assert_ok();
     app.get(&url).acting_as(&caio).await.assert_status(404);
 
@@ -377,10 +383,14 @@ async fn a_failed_edit_keeps_only_the_current_photo(app: Application) -> laravel
         .await
         .assert_status(500);
 
-    assert_eq!(
-        stored_photos().await?,
-        [item.foto.expect("the item should have a photo")]
-    );
+    let mut expected = vec![
+        item.foto.expect("the item should have a photo"),
+        item.foto_miniatura.expect("the item should have a thumbnail"),
+    ];
+    expected.sort();
+    let mut actual = stored_photos().await?;
+    actual.sort();
+    assert_eq!(actual, expected);
 
     Ok(())
 }
@@ -418,7 +428,14 @@ async fn changing_quantity_in_a_stale_edit_keeps_the_existing_item_and_photo(app
     assert_eq!(salvo.nome, item.nome);
     assert_eq!(salvo.quantidade, 7);
     assert_eq!(salvo.foto, item.foto);
-    assert_eq!(stored_photos().await?, [item.foto.expect("o item deveria ter foto")]);
+    let mut expected = vec![
+        item.foto.expect("o item deveria ter foto"),
+        item.foto_miniatura.expect("o item deveria ter miniatura"),
+    ];
+    expected.sort();
+    let mut actual = stored_photos().await?;
+    actual.sort();
+    assert_eq!(actual, expected);
 
     Ok(())
 }

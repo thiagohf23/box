@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sheet';
 import { MOTIVOS, type Item, type MotivoExclusao } from '@/types';
 
-export default function DeleteItem({ item }: { item: Item }) {
+export default function DeleteItem({ item, onDeleted }: { item: Item; onDeleted?: () => void }) {
     const [open, setOpen] = useState(false);
     const [pending, setPending] = useState(false);
     const [quantityInput, setQuantityInput] = useState('1');
@@ -74,7 +74,10 @@ export default function DeleteItem({ item }: { item: Item }) {
                         onBefore={() => !pending && (single || (validQuantity && reason !== null))}
                         onStart={() => setPending(true)}
                         onFinish={() => setPending(false)}
-                        onSuccess={() => setOpen(false)}
+                        onSuccess={() => {
+                            setOpen(false);
+                            onDeleted?.();
+                        }}
                         options={{ preserveScroll: 'errors' }}
                         aria-busy={pending}
                         className="flex flex-col gap-4"

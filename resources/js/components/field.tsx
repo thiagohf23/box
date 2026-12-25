@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { useId, type ComponentProps } from 'react';
 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +11,8 @@ type Props = ComponentProps<typeof Input> & {
 };
 
 export default function Field({ label, hint, error, id, name, 'aria-describedby': describedBy, ...input }: Props) {
-    const inputId = id ?? name;
+    const generatedId = useId();
+    const inputId = id ?? generatedId;
     const hintId = hint ? `${inputId}-hint` : undefined;
     const errorId = error ? `${inputId}-error` : undefined;
     const ariaDescribedBy = [describedBy, error ? errorId : hintId].filter(Boolean).join(' ') || undefined;

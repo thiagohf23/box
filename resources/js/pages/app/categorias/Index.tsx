@@ -1,148 +1,205 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import ColorDot from '@/components/color-dot';
 import ColorField from '@/components/color-field';
+import ConfirmSheet from '@/components/confirm-sheet';
 import Field from '@/components/field';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/AppLayout';
-import type { Ambiente, CategoriaView, SharedProps } from '@/types';
+import type { Ambiente, CategoriaView } from '@/types';
 
 interface Props {
     ambiente: Ambiente;
     categorias: CategoriaView[];
 }
 
+type SheetState = { kind: 'new' } | { kind: 'edit'; categoria: CategoriaView } | null;
+
 function plural(count: number, one: string, many: string): string {
     return `${count} ${count === 1 ? one : many}`;
 }
 
-function NameForm({
-    action,
-    method,
-    label,
-    defaultValue,
-    defaultCor,
-    submitLabel,
-}: {
-    action: string;
-    method: 'post' | 'put';
-    label: string;
-    defaultValue?: string;
-    defaultCor?: string | null;
-    submitLabel: string;
-}) {
-    const [colorKey, setColorKey] = useState(0);
+export default function Index({ ambiente, categorias }: Props) {
+    const [sheet, setSheet] = useState<SheetState>(null);
+    const [toDelete, setToDelete] = useState<CategoriaView | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    function executeDelete() {
+        if (!toDelete || deleting) {
+            return;
+        }
+        setDeleting(true);
+        router.delete(`/app/categorias/${toDelete.id}`, {
+            preserveScroll: true,
+            onSuccess: () => setToDelete(null),
+            onFinish: () => setDeleting(false),
+        });
+    }
 
     return (
-        <Form
-            action={action}
-            method={method}
-            resetOnSuccess={method === 'post'}
-            onSuccess={() => {
-                if (method === 'post') {
-                    setColorKey((key) => key + 1);
-                }
-            }}
-            className="flex flex-col gap-3"
+        <AppLayout
+            title="Categorias"
+            description="Agrupe itens por tipo para filtrar rapidamente no inventário."
+            ambiente={ambiente}
+            headerAction={
+                <Button type="button" variant="brand" onClick={() => setSheet({ kind: 'new' })}>
+                    <Plus aria-hidden="true" /> Nova categoria
+                </Button>
+            }
         >
-            {({ errors, processing }) => (
-                <>
-                    <Field
-                        label={label}
-                        name="nome"
-                        defaultValue={defaultValue}
-                        error={errors.nome}
-                        maxLength={60}
-                        required
-                    />
-                    <ColorField key={colorKey} name="cor" defaultValue={defaultCor} error={errors.cor} />
-                    <Button type="submit" variant="outline" disabled={processing} className="self-start">
-                        {submitLabel}
+            <Head title={`Categorias · ${ambiente.nome}`} />
+
+            {categorias.length === 0 ? (
+                <div className="bg-card flex flex-col items-start gap-3 rounded-2xl border p-5">
+                    <p className="text-base font-medium">Nenhuma categoria cadastrada</p>
+                    <p className="text-muted-foreground text-sm">
+                        Crie categorias como Ferramentas, Cabos, Documentos ou Camping.
+                    </p>
+                    <Button type="button" variant="brand" onClick={() => setSheet({ kind: 'new' })}>
+                        <Plus aria-hidden="true" /> Criar primeira categoria
                     </Button>
+                </div>
+            ) : (
+                <>
+                    <p className="text-muted-foreground text-sm">
+                        {plural(categorias.length, 'categoria', 'categorias')}
+                    </p>
+                    <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
+                        {categorias.map((categoria) => (
+                            <li key={categoria.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                    <ColorDot cor={categoria.cor} />
+                                    <span className="truncate font-medium">{categoria.nome}</span>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-1">
+                                    <Link
+                                        href={`/app/ambientes/${ambiente.id}/itens?categoria_id=${categoria.id}`}
+                                        className="bg-muted hover:bg-muted/80 focus-visible:ring-ring/50 rounded-full px-2.5 py-1 text-xs font-medium outline-none focus-visible:ring-3"
+                                    >
+                                        {plural(categoria.itens_count, 'item', 'itens')}
+                                    </Link>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Editar categoria ${categoria.nome}`}
+                                        onClick={() => setSheet({ kind: 'edit', categoria })}
+                                    >
+                                        <Pencil className="size-4" aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Excluir categoria ${categoria.nome}`}
+                                        className="text-muted-foreground hover:text-destructive"
+                                        onClick={() => setToDelete(categoria)}
+                                    >
+                                        <Trash2 className="size-4" aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
                 </>
             )}
-        </Form>
-    );
-}
 
-function CategoriaRow({ categoria }: { categoria: CategoriaView }) {
-    const url = `/app/categorias/${categoria.id}`;
-    const warning =
-        categoria.itens_count > 0
-            ? `Excluir "${categoria.nome}"? ${plural(categoria.itens_count, 'item fica', 'itens ficam')} sem categoria.`
-            : `Excluir "${categoria.nome}"?`;
-
-    return (
-        <li className="flex flex-col gap-3 px-4 py-3">
-            <div className="flex items-center justify-between gap-3">
-                <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                    <ColorDot cor={categoria.cor} />
-                    <span className="truncate">{categoria.nome}</span>
-                    <span className="text-muted-foreground shrink-0 font-normal">
-                        · {plural(categoria.itens_count, 'item', 'itens')}
-                    </span>
-                </p>
-                <Form action={url} method="delete" onBefore={() => window.confirm(warning)}>
-                    {({ processing }) => (
-                        <Button
-                            type="submit"
-                            variant="ghost"
-                            size="sm"
-                            disabled={processing}
-                            className="text-destructive hover:text-destructive"
-                        >
-                            Excluir
-                        </Button>
+            <Sheet open={sheet !== null} onOpenChange={(open) => !open && setSheet(null)}>
+                <SheetContent>
+                    {sheet?.kind === 'new' && (
+                        <>
+                            <SheetHeader>
+                                <SheetTitle>Nova categoria</SheetTitle>
+                                <SheetDescription>Ex.: Ferramentas, Eletrônicos, Camping.</SheetDescription>
+                            </SheetHeader>
+                            <SheetBody>
+                                <Form
+                                    action={`/app/ambientes/${ambiente.id}/categorias`}
+                                    method="post"
+                                    resetOnSuccess
+                                    onSuccess={() => setSheet(null)}
+                                    className="flex flex-col gap-4"
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <Field
+                                                label="Nome"
+                                                name="nome"
+                                                error={errors.nome}
+                                                maxLength={60}
+                                                autoFocus
+                                                required
+                                            />
+                                            <ColorField name="cor" error={errors.cor} />
+                                            <Button type="submit" size="lg" variant="brand" disabled={processing}>
+                                                {processing ? 'Criando…' : 'Criar categoria'}
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            </SheetBody>
+                        </>
                     )}
-                </Form>
-            </div>
-            <NameForm
-                action={url}
-                method="put"
-                label="Categoria"
-                defaultValue={categoria.nome}
-                defaultCor={categoria.cor}
-                submitLabel="Salvar"
+
+                    {sheet?.kind === 'edit' && (
+                        <>
+                            <SheetHeader>
+                                <SheetTitle>Editar categoria</SheetTitle>
+                                <SheetDescription>{sheet.categoria.nome}</SheetDescription>
+                            </SheetHeader>
+                            <SheetBody>
+                                <Form
+                                    key={sheet.categoria.id}
+                                    action={`/app/categorias/${sheet.categoria.id}`}
+                                    method="put"
+                                    onSuccess={() => setSheet(null)}
+                                    className="flex flex-col gap-4"
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <Field
+                                                label="Nome"
+                                                name="nome"
+                                                defaultValue={sheet.categoria.nome}
+                                                error={errors.nome}
+                                                maxLength={60}
+                                                autoFocus
+                                                required
+                                            />
+                                            <ColorField
+                                                key={`${sheet.categoria.id}-${sheet.categoria.cor ?? ''}`}
+                                                name="cor"
+                                                defaultValue={sheet.categoria.cor}
+                                                error={errors.cor}
+                                            />
+                                            <Button type="submit" size="lg" disabled={processing}>
+                                                {processing ? 'Salvando…' : 'Salvar alterações'}
+                                            </Button>
+                                        </>
+                                    )}
+                                </Form>
+                            </SheetBody>
+                        </>
+                    )}
+                </SheetContent>
+            </Sheet>
+
+            <ConfirmSheet
+                open={toDelete !== null}
+                onOpenChange={(open) => !open && setToDelete(null)}
+                title={toDelete ? `Excluir "${toDelete.nome}"?` : ''}
+                description={
+                    toDelete && toDelete.itens_count > 0
+                        ? `${plural(toDelete.itens_count, 'item ficará', 'itens ficarão')} sem categoria (nenhum item é apagado).`
+                        : 'Nenhum item será apagado.'
+                }
+                confirmLabel="Excluir"
+                pending={deleting}
+                onConfirm={executeDelete}
             />
-        </li>
-    );
-}
-
-export default function Index({ ambiente, categorias }: Props) {
-    const { status } = usePage<SharedProps>().props;
-
-    return (
-        <AppLayout title="Categorias" ambiente={ambiente}>
-            <Head title={`Categorias · ${ambiente.nome}`} />
-            {status && (
-                <p role="status" className="bg-ok/10 rounded-lg px-3 py-2 text-sm font-medium">
-                    {status}
-                </p>
-            )}
-            {categorias.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Nenhuma categoria cadastrada.</p>
-            ) : (
-                <ul className="bg-card divide-y overflow-hidden rounded-2xl border">
-                    {categorias.map((categoria) => (
-                        <CategoriaRow key={categoria.id} categoria={categoria} />
-                    ))}
-                </ul>
-            )}
-            <Card>
-                <CardHeader>
-                    <CardTitle>Nova categoria</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <NameForm
-                        action={`/app/ambientes/${ambiente.id}/categorias`}
-                        method="post"
-                        label="Nome"
-                        submitLabel="Criar"
-                    />
-                </CardContent>
-            </Card>
         </AppLayout>
     );
 }

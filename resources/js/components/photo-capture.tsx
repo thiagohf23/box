@@ -1,4 +1,4 @@
-import { Camera, CameraOff, Check, ImagePlus, RefreshCw } from 'lucide-react';
+import { Camera, CameraOff, Check, Crop, ImagePlus, RefreshCw } from 'lucide-react';
 import {
     useCallback,
     useEffect,
@@ -128,6 +128,7 @@ export default function PhotoCapture({ ref, onSave, onSkip, restoreFocusOnSave =
     const [attempt, setAttempt] = useState(0);
     const [photo, setPhoto] = useState<Photo | null>(null);
     const [crop, setCrop] = useState<CropRect>(FULL_CROP);
+    const [cropping, setCropping] = useState(false);
     const [photoError, setPhotoError] = useState<string | null>(null);
     const [readingGallery, setReadingGallery] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -446,7 +447,9 @@ export default function PhotoCapture({ ref, onSave, onSkip, restoreFocusOnSave =
         }
     }
 
-    const isFullCrop = crop.x === 0 && crop.y === 0 && crop.w === 1 && crop.h === 1;
+    useEffect(() => {
+        setCropping(false);
+    }, [photo]);
 
     return (
         <Sheet
@@ -468,13 +471,15 @@ export default function PhotoCapture({ ref, onSave, onSkip, restoreFocusOnSave =
                 }}
             >
                 <SheetHeader>
-                    <SheetTitle>{showCamera ? 'Tirar foto' : 'Ajustar foto'}</SheetTitle>
+                    <SheetTitle>{showCamera ? 'Tirar foto' : cropping ? 'Recortar foto' : 'Usar foto'}</SheetTitle>
                     <SheetDescription>
                         {showCamera
                             ? 'Enquadre o item e toque para tirar a foto.'
                             : photo
-                              ? 'Arraste os cantos para cortar ou salve a foto inteira.'
-                              : 'Selecione uma imagem para ajustar.'}
+                              ? cropping
+                                  ? 'Arraste a área ou os cantos para cortar.'
+                                  : 'Confirme em 1 toque ou ajuste o recorte se precisar.'
+                              : 'Selecione uma imagem para continuar.'}
                     </SheetDescription>
                 </SheetHeader>
                 <SheetBody className="flex min-h-0 flex-1 flex-col gap-3">
@@ -595,43 +600,47 @@ export default function PhotoCapture({ ref, onSave, onSkip, restoreFocusOnSave =
                                     <img
                                         src={photo.url}
                                         alt="Prévia da foto"
-                                        className="block max-h-[44svh] max-w-full touch-none select-none"
+                                        className="block max-h-[46svh] max-w-full touch-none select-none"
                                         draggable={false}
                                     />
-                                    <div
-                                        ref={overlayRef}
-                                        className="absolute inset-0 touch-none"
-                                        onPointerMove={handlePointerMove}
-                                        onPointerUp={endDrag}
-                                        onPointerCancel={endDrag}
-                                    >
+                                    {cropping && (
                                         <div
-                                            className="absolute cursor-move border-2 border-white"
-                                            style={{
-                                                left: `${crop.x * 100}%`,
-                                                top: `${crop.y * 100}%`,
-                                                width: `${crop.w * 100}%`,
-                                                height: `${crop.h * 100}%`,
-                                                boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.55)',
-                                            }}
-                                            onPointerDown={(event) => beginDrag(event, 'move')}
-                                        />
-                                        {CORNERS.map(({ mode, className }) => (
+                                            ref={overlayRef}
+                                            className="absolute inset-0 touch-none"
+                                            onPointerMove={handlePointerMove}
+                                            onPointerUp={endDrag}
+                                            onPointerCancel={endDrag}
+                                        >
                                             <div
-                                                key={mode}
-                                                aria-hidden="true"
-                                                className={cn('absolute flex size-11 touch-none', className)}
-                                                style={cornerStyle(mode, crop)}
-                                                onPointerDown={(event) => beginDrag(event, mode)}
-                                            >
-                                                <span className="size-7 rounded-full border-2 border-white bg-white/30" />
-                                            </div>
-                                        ))}
-                                    </div>
+                                                className="absolute cursor-move border-2 border-white"
+                                                style={{
+                                                    left: `${crop.x * 100}%`,
+                                                    top: `${crop.y * 100}%`,
+                                                    width: `${crop.w * 100}%`,
+                                                    height: `${crop.h * 100}%`,
+                                                    boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.55)',
+                                                }}
+                                                onPointerDown={(event) => beginDrag(event, 'move')}
+                                            />
+                                            {CORNERS.map(({ mode, className }) => (
+                                                <div
+                                                    key={mode}
+                                                    aria-hidden="true"
+                                                    className={cn('absolute flex size-11 touch-none', className)}
+                                                    style={cornerStyle(mode, crop)}
+                                                    onPointerDown={(event) => beginDrag(event, mode)}
+                                                >
+                                                    <span className="size-7 rounded-full border-2 border-white bg-white/30" />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
-                                <p className="text-muted-foreground text-center text-xs">
-                                    Arraste a área ou os cantos para cortar.
-                                </p>
+                                {cropping && (
+                                    <p className="text-muted-foreground text-center text-xs">
+                                        Arraste a área ou os cantos para cortar.
+                                    </p>
+                                )}
                             </div>
                             {photoError && (
                                 <p role="alert" className="text-destructive text-sm font-medium">
@@ -642,20 +651,35 @@ export default function PhotoCapture({ ref, onSave, onSkip, restoreFocusOnSave =
                                 <Button
                                     type="button"
                                     size="lg"
+                                    variant="brand"
                                     disabled={saving || readingGallery}
                                     onClick={() => void savePhoto()}
                                 >
-                                    <Check aria-hidden="true" /> {saving ? 'Salvando…' : 'Salvar foto'}
+                                    <Check aria-hidden="true" />{' '}
+                                    {saving ? 'Salvando…' : cropping ? 'Aplicar e usar foto' : 'Usar foto'}
                                 </Button>
                                 <div className="grid grid-cols-2 gap-2">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={isFullCrop}
-                                        onClick={() => setCrop(FULL_CROP)}
-                                    >
-                                        Foto inteira
-                                    </Button>
+                                    {cropping ? (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => {
+                                                setCrop(FULL_CROP);
+                                                setCropping(false);
+                                            }}
+                                        >
+                                            Foto inteira
+                                        </Button>
+                                    ) : (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled={saving || readingGallery}
+                                            onClick={() => setCropping(true)}
+                                        >
+                                            <Crop aria-hidden="true" /> Recortar
+                                        </Button>
+                                    )}
                                     <Button
                                         type="button"
                                         variant="outline"

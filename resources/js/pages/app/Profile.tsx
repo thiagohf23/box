@@ -1,10 +1,11 @@
 import { Form, Head, Link, router, usePage } from '@inertiajs/react';
-import { CheckCircle2, KeyRound, Mail, MonitorSmartphone, Shield, User } from 'lucide-react';
+import { ChevronLeft, KeyRound, Mail, MonitorSmartphone, Shield, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import Avatar from '@/components/avatar';
 import Field from '@/components/field';
 import PasskeySettings, { type Passkey } from '@/components/passkey-settings';
+import SelectField from '@/components/select-field';
 import TwoFactorSettings, { type TwoFactorState } from '@/components/two-factor-settings';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -82,6 +83,16 @@ function resolveTab(
     return parseQueryTab(url) ?? parseHashTab(url) ?? inferFallbackTab(context);
 }
 
+const TIMEZONES = [
+    { value: 'America/Sao_Paulo', label: 'Brasília (America/Sao_Paulo)' },
+    { value: 'America/Manaus', label: 'Manaus (America/Manaus)' },
+    { value: 'America/Fortaleza', label: 'Fortaleza (America/Fortaleza)' },
+    { value: 'America/Rio_Branco', label: 'Rio Branco (America/Rio_Branco)' },
+    { value: 'America/Noronha', label: 'Fernando de Noronha (America/Noronha)' },
+    { value: 'Europe/Lisbon', label: 'Lisboa (Europe/Lisbon)' },
+    { value: 'UTC', label: 'UTC' },
+];
+
 export default function Profile({ passkeys, two_factor, recovery_codes }: Props) {
     const { props, url } = usePage<SharedProps>();
     const { user, status } = props;
@@ -130,6 +141,21 @@ export default function Profile({ passkeys, two_factor, recovery_codes }: Props)
         <AppLayout title="Perfil" description="Gerencie sua conta, segurança e dispositivos.">
             <Head title="Perfil" />
 
+            <Button
+                type="button"
+                variant="ghost"
+                className="-ml-2 self-start"
+                onClick={() => {
+                    if (window.history.length > 1) {
+                        window.history.back();
+                    } else {
+                        router.get('/app');
+                    }
+                }}
+            >
+                <ChevronLeft aria-hidden="true" /> Voltar
+            </Button>
+
             <Tabs value={activeTab} onValueChange={handleTabChange} className="gap-5">
                 <TabsList
                     aria-label="Seções do perfil"
@@ -148,17 +174,6 @@ export default function Profile({ passkeys, two_factor, recovery_codes }: Props)
                         <span>Dispositivos</span>
                     </TabsTrigger>
                 </TabsList>
-
-                {status && (
-                    <div
-                        role="status"
-                        aria-live="polite"
-                        className="bg-muted/60 flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm font-medium"
-                    >
-                        <CheckCircle2 className="text-foreground size-4 shrink-0" aria-hidden="true" />
-                        <span>{status}</span>
-                    </div>
-                )}
 
                 <TabsContent
                     value="conta"
@@ -181,7 +196,7 @@ export default function Profile({ passkeys, two_factor, recovery_codes }: Props)
                                 </div>
                             </div>
                             <Form
-                                key={user?.name ?? ''}
+                                key={`${user?.name ?? ''}-${user?.timezone ?? ''}`}
                                 action="/app/perfil"
                                 method="put"
                                 options={{ preserveScroll: true }}
@@ -198,12 +213,19 @@ export default function Profile({ passkeys, two_factor, recovery_codes }: Props)
                                             autoComplete="name"
                                             required
                                         />
+                                        <SelectField
+                                            label="Fuso horário"
+                                            name="timezone"
+                                            defaultValue={user?.timezone ?? 'America/Sao_Paulo'}
+                                            options={TIMEZONES}
+                                            error={errors.timezone}
+                                        />
                                         <Button
                                             type="submit"
                                             disabled={processing}
                                             className="w-full sm:w-auto sm:self-start"
                                         >
-                                            Salvar nome
+                                            {processing ? 'Salvando…' : 'Salvar dados'}
                                         </Button>
                                     </>
                                 )}

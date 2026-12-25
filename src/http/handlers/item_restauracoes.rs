@@ -6,6 +6,7 @@ use laravel::time::Timestamp;
 use laravel::validation::invalid;
 
 use crate::models::{Item, ItemExclusao, ItemExclusaoPolicy, User};
+use crate::support::toast;
 
 pub async fn store(Authenticated(user): Authenticated<User>, item_exclusao: ItemExclusao) -> laravel::Result<Redirect> {
     user.authorize(ItemExclusaoPolicy::manage, &item_exclusao).await?;
@@ -33,5 +34,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, item_exclusao: Item
     })
     .await?;
 
-    Ok(Redirect::back().with("status", format!("{} voltou para o inventário.", item.nome)))
+    let message = format!("{} voltou para o inventário.", item.nome);
+    toast::flash(&message)?;
+
+    Ok(Redirect::back().with("status", message))
 }

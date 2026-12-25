@@ -25,6 +25,9 @@ pub struct User {
     pub two_factor_confirmed_at: Option<Timestamp>,
     #[serde(skip)]
     pub two_factor_last_step: Option<i64>,
+    pub ultimo_ambiente_id: Option<u64>,
+    #[default]
+    pub timezone: String,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

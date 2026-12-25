@@ -1,10 +1,13 @@
 use laravel::auth::Authenticated;
+use laravel::db;
+use laravel::http::StatusCode;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use laravel::validation::invalid;
+use laravel::validation::{ValidRequest, invalid};
 
+use crate::http::handlers::lugares::OrganizadorView;
 use crate::models::{Lugar, LugarPolicy, Organizador, OrganizadorPolicy, User};
-use crate::support::cor;
+use crate::support::{cor, toast};
 
 #[laravel::input]
 #[validate(authorize(LugarPolicy::manage, route))]
@@ -28,11 +31,12 @@ pub struct OrganizadorChanges {
     cor: Option<String>,
 }
 
-pub async fn store(lugar: Lugar, Valid(input): Valid<NewOrganizador>) -> laravel::Result<Redirect> {
+pub async fn store(lugar: Lugar, input: ValidRequest<NewOrganizador>) -> laravel::Result<Response> {
+    let (input, request) = input.into_parts();
     ensure_name_is_free(lugar.id, &input.nome, None).await?;
     let cor = cor::normalize(input.cor)?;
 
-    create!(Organizador {
+    let organizador = create!(Organizador {
         ambiente_id: lugar.ambiente_id,
         lugar_id: lugar.id,
         nome: &input.nome,
@@ -40,7 +44,19 @@ pub async fn store(lugar: Lugar, Valid(input): Valid<NewOrganizador>) -> laravel
     })
     .await?;
 
-    Ok(Redirect::back().with("status", "Organizador criado."))
+    if request.wants_json() {
+        let view = OrganizadorView {
+            id: organizador.id,
+            nome: organizador.nome,
+            cor: organizador.cor,
+            itens_count: 0,
+        };
+        return Ok((StatusCode::CREATED, Json(view)).into_response());
+    }
+
+    toast::flash("Organizador criado.")?;
+
+    Ok(Redirect::back().with("status", "Organizador criado.").into_response())
 }
 
 pub async fn update(
@@ -56,6 +72,8 @@ pub async fn update(
     })
     .await?;
 
+    toast::flash("Organizador atualizado.")?;
+
     Ok(Redirect::back().with("status", "Organizador atualizado."))
 }
 
@@ -64,11 +82,15 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, organizador: Orga
 
     organizador.delete().await?;
 
+    toast::flash("Organizador excluído.")?;
+
     Ok(Redirect::back().with("status", "Organizador excluído."))
 }
 
-async fn ensure_name_is_free(lugar_id: u64, nome: &str, except: Option<u64>) -> laravel::Result<()> {
-    let mut query = Organizador::query().filter(Organizador::lugar_id.eq(lugar_id) & Organizador::nome.eq(nome));
+pub(crate) async fn ensure_name_is_free(lugar_id: u64, nome: &str, except: Option<u64>) -> laravel::Result<()> {
+    let mut query = Organizador::query()
+        .filter(Organizador::lugar_id.eq(lugar_id))
+        .filter(db::raw!("lower(nome) = lower({nome})"));
 
     if let Some(id) = except {
         query = query.filter(Organizador::id.ne(id));

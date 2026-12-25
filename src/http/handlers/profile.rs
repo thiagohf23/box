@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::http::handlers::two_factor::SETUP;
 use crate::models::{Passkey, User};
-use crate::support::two_factor;
+use crate::support::{toast, two_factor};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -17,6 +17,8 @@ pub struct ProfileChanges {
         max_length(120).message("Use no máximo 120 caracteres.")
     )]
     nome: String,
+    #[validate(max_length(64).message("Fuso horário inválido."))]
+    timezone: Option<String>,
 }
 
 pub async fn show(Authenticated(user): Authenticated<User>, session: Session) -> laravel::Result<Page> {
@@ -52,7 +54,14 @@ pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Valid(input): Valid<ProfileChanges>,
 ) -> laravel::Result<Redirect> {
-    update!(user { name: &input.nome }).await?;
+    let timezone = input.timezone.unwrap_or_else(|| user.timezone.clone());
+    update!(user {
+        name: &input.nome,
+        timezone: &timezone,
+    })
+    .await?;
+
+    toast::flash("Perfil atualizado.")?;
 
     Ok(Redirect::back().with("status", "Perfil atualizado."))
 }

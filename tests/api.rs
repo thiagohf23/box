@@ -1,9 +1,6 @@
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn the_api_reports_laravels_version(app: Application) {
-    app.get("/api/version")
-        .await
-        .assert_ok()
-        .assert_json(json!({ "laravel": laravel::VERSION }));
+async fn starter_version_endpoint_is_not_exposed(app: Application) {
+    app.get("/api/version").await.assert_status(404);
 }

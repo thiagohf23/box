@@ -25,12 +25,12 @@ function SheetContent({ className, children, ...props }: React.ComponentProps<ty
             <SheetPrimitive.Content
                 data-slot="sheet-content"
                 className={cn(
-                    'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92svh] w-full max-w-xl flex-col rounded-t-2xl bg-background shadow-xl outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom motion-reduce:animate-none',
+                    'bg-background fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92svh] w-full max-w-xl flex-col rounded-t-2xl shadow-xl outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom motion-reduce:animate-none md:inset-y-0 md:right-0 md:left-auto md:mx-0 md:h-full md:max-h-none md:max-w-md md:rounded-l-2xl md:rounded-tr-none md:border-l md:data-[state=closed]:slide-out-to-right md:data-[state=open]:slide-in-from-right',
                     className,
                 )}
                 {...props}
             >
-                <div aria-hidden="true" className="bg-border mx-auto mt-2 h-1 w-10 shrink-0 rounded-full" />
+                <div aria-hidden="true" className="bg-border mx-auto mt-2 h-1 w-10 shrink-0 rounded-full md:hidden" />
                 {children}
                 <SheetPrimitive.Close
                     aria-label="Fechar"
@@ -47,7 +47,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
     return (
         <div
             data-slot="sheet-header"
-            className={cn('flex flex-col gap-1 px-4 pt-3 pr-14 pb-2', className)}
+            className={cn('flex flex-col gap-1 px-4 pt-3 pr-14 pb-2 md:pt-5', className)}
             {...props}
         />
     );
