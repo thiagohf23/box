@@ -1,9 +1,9 @@
 import { Form } from '@inertiajs/react';
-import { Camera, Trash2 } from 'lucide-react';
+import { Camera, ImagePlus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import Field from '@/components/field';
-import PhotoCapture from '@/components/photo-capture';
+import PhotoCapture, { type PhotoCaptureHandle } from '@/components/photo-capture';
 import SelectField from '@/components/select-field';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -54,8 +54,10 @@ export default function ItemForm({
     const [categoriaId, setCategoriaId] = useState(initialCategoria);
     const [fotoPreview, setFotoPreview] = useState<string | null>(null);
     const [removerFoto, setRemoverFoto] = useState(false);
-    const [capturing, setCapturing] = useState(false);
+    const photoCapture = useRef<PhotoCaptureHandle>(null);
     const fotoInputRef = useRef<HTMLInputElement>(null);
+    const cameraButtonRef = useRef<HTMLButtonElement>(null);
+    const galleryButtonRef = useRef<HTMLButtonElement>(null);
     const lugarSelecionado = lugares.find((lugar) => String(lugar.id) === lugarId);
     const organizadores = lugarSelecionado?.organizadores ?? [];
     const organizadorSelecionado = organizadores.find((organizador) => String(organizador.id) === organizadorId);
@@ -116,40 +118,54 @@ export default function ItemForm({
                             <span id="item-foto-label" className="text-sm font-medium">
                                 Foto
                             </span>
-                            {preview ? (
-                                <>
-                                    <img
-                                        src={preview}
-                                        alt="Foto do item"
-                                        className="bg-muted aspect-[4/3] w-full rounded-xl object-cover"
-                                    />
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <Button type="button" variant="outline" onClick={() => setCapturing(true)}>
-                                            <Camera aria-hidden="true" /> Trocar foto
-                                        </Button>
-                                        <Button type="button" variant="outline" onClick={removePhoto}>
-                                            <Trash2 aria-hidden="true" /> Remover foto
-                                        </Button>
-                                    </div>
-                                </>
-                            ) : (
-                                <Button type="button" variant="outline" size="lg" onClick={() => setCapturing(true)}>
-                                    <Camera aria-hidden="true" /> Adicionar foto
-                                </Button>
+                            {preview && (
+                                <img
+                                    src={preview}
+                                    alt="Foto do item"
+                                    className="bg-muted aspect-[4/3] w-full rounded-xl object-cover"
+                                />
                             )}
+                            <div className={preview ? 'grid grid-cols-3 gap-2' : 'grid grid-cols-2 gap-2'}>
+                                <Button
+                                    ref={cameraButtonRef}
+                                    type="button"
+                                    variant="outline"
+                                    className="px-2"
+                                    aria-label={preview ? 'Trocar foto pela câmera' : undefined}
+                                    onClick={() => photoCapture.current?.openCamera(() => cameraButtonRef.current)}
+                                >
+                                    <Camera aria-hidden="true" /> {preview ? 'Câmera' : 'Tirar foto'}
+                                </Button>
+                                <Button
+                                    ref={galleryButtonRef}
+                                    type="button"
+                                    variant="outline"
+                                    className="px-2"
+                                    aria-label={preview ? 'Trocar foto pela galeria' : undefined}
+                                    onClick={() =>
+                                        photoCapture.current?.chooseFromGallery(() => galleryButtonRef.current)
+                                    }
+                                >
+                                    <ImagePlus aria-hidden="true" /> Galeria
+                                </Button>
+                                {preview && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="px-2"
+                                        aria-label="Remover foto"
+                                        onClick={removePhoto}
+                                    >
+                                        <Trash2 aria-hidden="true" /> Remover
+                                    </Button>
+                                )}
+                            </div>
                             {errors.foto && (
                                 <p role="alert" className="text-destructive text-xs font-medium">
                                     {errors.foto}
                                 </p>
                             )}
-                            <input
-                                ref={fotoInputRef}
-                                type="file"
-                                name="foto"
-                                accept="image/*"
-                                className="sr-only"
-                                tabIndex={-1}
-                            />
+                            <input ref={fotoInputRef} type="file" name="foto" accept="image/*" hidden />
                             {removerFoto && <input type="hidden" name="remover_foto" value="true" />}
                         </div>
                         <Field
@@ -258,7 +274,7 @@ export default function ItemForm({
                     </>
                 )}
             </Form>
-            <PhotoCapture open={capturing} onOpenChange={setCapturing} onSave={applyPhoto} />
+            <PhotoCapture ref={photoCapture} onSave={applyPhoto} />
         </>
     );
 }

@@ -2,21 +2,30 @@ import { Camera, CameraOff, Check, ImagePlus, RefreshCw } from 'lucide-react';
 import {
     useCallback,
     useEffect,
+    useImperativeHandle,
     useRef,
     useState,
     type ChangeEvent,
     type PointerEvent as ReactPointerEvent,
+    type Ref,
 } from 'react';
 
 import { cn } from 'cn';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
+type FocusTarget = () => HTMLButtonElement | null;
+
+export interface PhotoCaptureHandle {
+    openCamera: (focusTarget: FocusTarget) => void;
+    chooseFromGallery: (focusTarget: FocusTarget) => void;
+}
+
 interface Props {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
+    ref: Ref<PhotoCaptureHandle>;
     onSave: (file: File) => void;
     onSkip?: () => void;
+    restoreFocusOnSave?: boolean;
 }
 
 interface CropRect {
@@ -96,7 +105,7 @@ function cornerStyle(mode: Corner, crop: CropRect): React.CSSProperties {
     }
 }
 
-export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Props) {
+export default function PhotoCapture({ ref, onSave, onSkip, restoreFocusOnSave = true }: Props) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const imageRef = useRef<HTMLImageElement | null>(null);
     const overlayRef = useRef<HTMLDivElement>(null);
@@ -111,15 +120,38 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
     const sessionRef = useRef(0);
     const galleryInputRef = useRef<HTMLInputElement>(null);
     const deviceCameraInputRef = useRef<HTMLInputElement>(null);
+    const focusTargetRef = useRef<FocusTarget | null>(null);
 
-    const [stage, setStage] = useState<'camera' | 'crop'>('camera');
+    const [mode, setMode] = useState<'camera' | 'gallery' | null>(null);
     const [cameraState, setCameraState] = useState<CameraState>('starting');
     const [cameraError, setCameraError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
     const [photo, setPhoto] = useState<Photo | null>(null);
     const [crop, setCrop] = useState<CropRect>(FULL_CROP);
     const [photoError, setPhotoError] = useState<string | null>(null);
+    const [readingGallery, setReadingGallery] = useState(false);
     const [saving, setSaving] = useState(false);
+    const fromGallery = mode === 'gallery';
+    const showCamera = mode === 'camera' && !photo;
+
+    const chooseFromGallery = useCallback(() => {
+        galleryInputRef.current?.click();
+    }, []);
+
+    useImperativeHandle(
+        ref,
+        () => ({
+            openCamera(focusTarget) {
+                focusTargetRef.current = focusTarget;
+                setMode('camera');
+            },
+            chooseFromGallery(focusTarget) {
+                focusTargetRef.current = focusTarget;
+                chooseFromGallery();
+            },
+        }),
+        [chooseFromGallery],
+    );
 
     const stopStream = useCallback(() => {
         streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -129,27 +161,25 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
         }
     }, []);
 
-    useEffect(() => {
+    function close() {
         sessionRef.current += 1;
-
-        if (!open) {
-            stopStream();
-            imageRef.current = null;
-            setSaving(false);
-            setStage('camera');
-            setPhoto(null);
-            setCrop(FULL_CROP);
-            setPhotoError(null);
-            return;
-        }
-
-        setStage('camera');
+        stopStream();
+        imageRef.current = null;
+        dragRef.current = null;
+        setMode(null);
         setPhoto(null);
         setCrop(FULL_CROP);
         setPhotoError(null);
         setCameraError(null);
         setCameraState('starting');
-    }, [open, stopStream]);
+        setReadingGallery(false);
+    }
+
+    useEffect(() => {
+        return () => {
+            sessionRef.current += 1;
+        };
+    }, []);
 
     useEffect(() => {
         return () => {
@@ -160,7 +190,7 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
     }, [photo]);
 
     useEffect(() => {
-        if (!open || stage !== 'camera') {
+        if (!showCamera) {
             return;
         }
 
@@ -194,7 +224,9 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
                         // O vídeo começa a tocar quando os metadados chegam.
                     }
                 }
-                setCameraState('ready');
+                if (!cancelled) {
+                    setCameraState('ready');
+                }
             } catch (error) {
                 if (cancelled) {
                     return;
@@ -210,10 +242,10 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
             cancelled = true;
             stopStream();
         };
-    }, [open, stage, attempt, stopStream]);
+    }, [showCamera, attempt, stopStream]);
 
-    const loadFile = useCallback(async (file: File) => {
-        const session = sessionRef.current;
+    async function loadFile(file: File, fromGallery = false) {
+        const session = ++sessionRef.current;
         const url = URL.createObjectURL(file);
 
         try {
@@ -226,14 +258,21 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
             setPhoto({ url });
             setCrop(FULL_CROP);
             setPhotoError(null);
-            setStage('crop');
         } catch {
             URL.revokeObjectURL(url);
             if (session === sessionRef.current) {
-                setPhotoError('Não foi possível ler essa imagem. Tente outra foto.');
+                setPhotoError(
+                    fromGallery
+                        ? 'Não foi possível abrir esta imagem. Escolha outra foto, por exemplo, em JPG ou PNG.'
+                        : 'Não foi possível ler essa imagem. Tente outra foto.',
+                );
+            }
+        } finally {
+            if (fromGallery && session === sessionRef.current) {
+                setReadingGallery(false);
             }
         }
-    }, []);
+    }
 
     async function capture() {
         const video = videoRef.current;
@@ -241,6 +280,7 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
             return;
         }
 
+        const session = sessionRef.current;
         const canvas = document.createElement('canvas');
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
@@ -252,6 +292,9 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
 
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         const blob = await canvasBlob(canvas, 0.92);
+        if (session !== sessionRef.current) {
+            return;
+        }
         if (!blob) {
             setPhotoError('Não foi possível tirar a foto. Tente novamente.');
             return;
@@ -260,31 +303,39 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
         await loadFile(new File([blob], `foto-${Date.now()}.jpg`, { type: 'image/jpeg' }));
     }
 
-    async function handleFileInput(event: ChangeEvent<HTMLInputElement>) {
+    function handleFileInput(event: ChangeEvent<HTMLInputElement>) {
         const file = event.target.files?.[0];
         event.target.value = '';
         if (!file) {
             return;
         }
-        await loadFile(file);
+        const directGallery = mode !== 'camera';
+        if (directGallery) {
+            setMode('gallery');
+            setPhotoError(null);
+            setReadingGallery(true);
+        }
+        void loadFile(file, directGallery);
     }
 
     function retake() {
+        sessionRef.current += 1;
         imageRef.current = null;
+        dragRef.current = null;
         setPhoto(null);
         setCrop(FULL_CROP);
         setPhotoError(null);
         setCameraError(null);
         setCameraState('starting');
-        setStage('camera');
     }
 
     async function savePhoto() {
         const image = imageRef.current;
-        if (!image || saving) {
+        if (!image || readingGallery || saving) {
             return;
         }
 
+        const session = sessionRef.current;
         setSaving(true);
 
         try {
@@ -311,6 +362,9 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
             context.fillRect(0, 0, targetW, targetH);
             context.drawImage(image, sourceX, sourceY, sourceW, sourceH, 0, 0, targetW, targetH);
             const blob = await canvasBlob(canvas, 0.9);
+            if (session !== sessionRef.current) {
+                return;
+            }
             if (!blob) {
                 throw new Error('blob');
             }
@@ -318,7 +372,10 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
             const file = new File([blob], `foto-${Date.now()}.jpg`, { type: 'image/jpeg' });
             setSaving(false);
             onSave(file);
-            onOpenChange(false);
+            if (!restoreFocusOnSave) {
+                focusTargetRef.current = null;
+            }
+            close();
         } catch {
             setSaving(false);
             setPhotoError('Não foi possível salvar a foto. Tente novamente.');
@@ -393,27 +450,35 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
 
     return (
         <Sheet
-            open={open}
+            open={mode !== null}
             onOpenChange={(next) => {
-                if (!next && saving) {
-                    return;
+                if (!next && !saving) {
+                    close();
                 }
-                onOpenChange(next);
             }}
         >
+            <input ref={galleryInputRef} type="file" accept="image/*" hidden onChange={handleFileInput} />
             <SheetContent
-                className={cn('data-[state=closed]:animate-none', stage === 'camera' ? 'h-[92svh]' : undefined)}
+                className={cn('data-[state=closed]:animate-none', showCamera && 'h-[92svh]')}
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    const target = focusTargetRef.current?.();
+                    focusTargetRef.current = null;
+                    target?.focus();
+                }}
             >
                 <SheetHeader>
-                    <SheetTitle>{stage === 'crop' ? 'Ajustar foto' : 'Tirar foto'}</SheetTitle>
+                    <SheetTitle>{showCamera ? 'Tirar foto' : 'Ajustar foto'}</SheetTitle>
                     <SheetDescription>
-                        {stage === 'crop'
-                            ? 'Arraste os cantos para cortar ou salve a foto inteira.'
-                            : 'Enquadre o item e toque para tirar a foto.'}
+                        {showCamera
+                            ? 'Enquadre o item e toque para tirar a foto.'
+                            : photo
+                              ? 'Arraste os cantos para cortar ou salve a foto inteira.'
+                              : 'Selecione uma imagem para ajustar.'}
                     </SheetDescription>
                 </SheetHeader>
                 <SheetBody className="flex min-h-0 flex-1 flex-col gap-3">
-                    {stage === 'camera' && (
+                    {showCamera && (
                         <>
                             <div className="relative min-h-64 flex-1 overflow-hidden rounded-2xl bg-black">
                                 <video
@@ -475,41 +540,55 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
                                         </Button>
                                     </>
                                 )}
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="lg"
-                                    onClick={() => galleryInputRef.current?.click()}
-                                >
+                                <Button type="button" variant="outline" size="lg" onClick={chooseFromGallery}>
                                     <ImagePlus aria-hidden="true" /> Escolher da galeria
                                 </Button>
                                 {onSkip && (
-                                    <Button type="button" variant="ghost" size="lg" onClick={onSkip}>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="lg"
+                                        onClick={() => {
+                                            focusTargetRef.current = null;
+                                            close();
+                                            onSkip();
+                                        }}
+                                    >
                                         Continuar sem foto
                                     </Button>
                                 )}
                             </div>
                             <input
-                                ref={galleryInputRef}
-                                type="file"
-                                accept="image/*"
-                                className="sr-only"
-                                tabIndex={-1}
-                                onChange={(event) => void handleFileInput(event)}
-                            />
-                            <input
                                 ref={deviceCameraInputRef}
                                 type="file"
                                 accept="image/*"
                                 capture="environment"
-                                className="sr-only"
-                                tabIndex={-1}
-                                onChange={(event) => void handleFileInput(event)}
+                                hidden
+                                onChange={handleFileInput}
                             />
                         </>
                     )}
 
-                    {stage === 'crop' && photo && (
+                    {fromGallery && !photo && (
+                        <>
+                            {readingGallery ? (
+                                <p role="status" className="text-muted-foreground text-sm">
+                                    Lendo imagem…
+                                </p>
+                            ) : (
+                                <>
+                                    <p role="alert" className="text-destructive text-sm font-medium">
+                                        {photoError}
+                                    </p>
+                                    <Button type="button" variant="outline" size="lg" onClick={chooseFromGallery}>
+                                        <ImagePlus aria-hidden="true" /> Escolher outra
+                                    </Button>
+                                </>
+                            )}
+                        </>
+                    )}
+
+                    {photo && (
                         <>
                             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
                                 <div className="relative inline-flex max-w-full overflow-hidden rounded-xl">
@@ -560,7 +639,12 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
                                 </p>
                             )}
                             <div className="flex flex-col gap-2">
-                                <Button type="button" size="lg" disabled={saving} onClick={() => void savePhoto()}>
+                                <Button
+                                    type="button"
+                                    size="lg"
+                                    disabled={saving || readingGallery}
+                                    onClick={() => void savePhoto()}
+                                >
                                     <Check aria-hidden="true" /> {saving ? 'Salvando…' : 'Salvar foto'}
                                 </Button>
                                 <div className="grid grid-cols-2 gap-2">
@@ -572,8 +656,14 @@ export default function PhotoCapture({ open, onOpenChange, onSave, onSkip }: Pro
                                     >
                                         Foto inteira
                                     </Button>
-                                    <Button type="button" variant="outline" onClick={retake}>
-                                        <RefreshCw aria-hidden="true" /> Tirar outra
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        disabled={saving || readingGallery}
+                                        onClick={fromGallery ? chooseFromGallery : retake}
+                                    >
+                                        <RefreshCw aria-hidden="true" />{' '}
+                                        {fromGallery ? 'Escolher outra' : 'Tirar outra'}
                                     </Button>
                                 </div>
                             </div>
